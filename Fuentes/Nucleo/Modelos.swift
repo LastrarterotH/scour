@@ -226,7 +226,7 @@ struct Informe: Codable, Identifiable, Hashable {
 enum OperacionAdmin: Codable, Equatable {
     /// Borra una ruta. `comoApp` indica que es la app misma (que puede estar fuera de las zonas habituales).
     case borrar(String, comoApp: Bool)
-    /// Mueve una ruta a una carpeta de la Papelera que el usuario ya creó, y le entrega la propiedad.
+    /// Mueve una ruta a la carpeta de entrega que el usuario ya creó, y le entrega la propiedad.
     case mover(String, aCarpeta: String, comoApp: Bool)
     /// Detiene un servicio de arranque del sistema.
     case descargar(String)

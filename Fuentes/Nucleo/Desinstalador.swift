@@ -139,20 +139,36 @@ final class Desinstalador {
         var ops: [OperacionAdmin] = etiquetasSistema.map { .descargar($0) } + ajenos.map { .matar($0.pid, dentroDe: $0.carpeta) }
         var seMueve: [Bool] = []
         var indiceDe: [Int?] = []
-        for r in pendientes {
+        // macOS no deja que el proceso de administrador entre a la Papelera. Por eso deja cada cosa en una carpeta
+        // de entrega fuera de las zonas protegidas, que crea el usuario y solo él puede tocar; después la app,
+        // ya sin privilegios, pasa lo entregado a la Papelera.
+        var entrega: String? = nil
+        var entregado: [Int: String] = [:]
+        func carpetaDeEntrega(_ j: Int) throws -> String {
+            if entrega == nil {
+                let base = entorno.sis("/Users/Shared")
+                if !Disco.existe(base) { try fm.createDirectory(atPath: base, withIntermediateDirectories: true) }
+                let nueva = base + "/.the-eliminator-" + UUID().uuidString
+                try fm.createDirectory(atPath: nueva, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+                entrega = nueva
+            }
+            let propia = entrega! + "/\(j)"
+            try fm.createDirectory(atPath: propia, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
+            return propia
+        }
+        for (j, r) in pendientes.enumerated() {
             let comoApp = r.ruta == app.ruta
             let mover = modo == .papelera && !Disco.esEnlace(r.ruta)
             seMueve.append(mover)
             if mover {
-                // La carpeta de destino la crea el usuario dentro de su Papelera: el administrador solo mueve hacia ella.
-                let carpeta = sesion + (r.ruta as NSString).deletingLastPathComponent
                 do {
-                    try fm.createDirectory(atPath: carpeta, withIntermediateDirectories: true)
+                    let carpeta = try carpetaDeEntrega(j)
+                    entregado[j] = carpeta + "/" + (r.ruta as NSString).lastPathComponent
                     indiceDe.append(ops.count)
                     ops.append(.mover(r.ruta, aCarpeta: carpeta, comoApp: comoApp))
                 } catch {
                     indiceDe.append(nil)
-                    errores[r.ruta] = "No se pudo preparar la Papelera: \(error.localizedDescription)"
+                    errores[r.ruta] = "No se pudo preparar la carpeta de entrega: \(error.localizedDescription)"
                 }
             } else {
                 indiceDe.append(ops.count)
@@ -195,10 +211,33 @@ final class Desinstalador {
                         }
                     }
                 }
-                let destino = (ok && seMueve[j]) ? sesion + r.ruta : nil
+                // Lo que el administrador dejó en la carpeta de entrega pasa ahora a la Papelera, sin privilegios.
+                var destino: String? = nil
+                if ok, seMueve[j], let recibido = entregado[j], Disco.existe(recibido) {
+                    do {
+                        if entorno.esReal {
+                            var resultado: NSURL?
+                            try fm.trashItem(at: URL(fileURLWithPath: recibido), resultingItemURL: &resultado)
+                            destino = resultado?.path
+                        } else {
+                            let d = sesion + r.ruta
+                            try fm.createDirectory(atPath: (d as NSString).deletingLastPathComponent, withIntermediateDirectories: true)
+                            try fm.moveItem(atPath: recibido, toPath: d)
+                            destino = d
+                        }
+                    } catch {
+                        destino = recibido
+                        detalle = "Se quitó de su lugar, pero no se pudo pasar a la Papelera. Quedó en la carpeta de entrega."
+                    }
+                }
                 anotar(Accion(tipo: seMueve[j] ? "papelera" : "borrar", objetivo: r.ruta, detalle: detalle, ok: ok,
                               bytes: ok ? r.bytes : 0, destino: destino, conAdmin: true), cuenta: true)
                 if ok { quitados.append(r); liberados += r.bytes }
+            }
+            // La carpeta de entrega se retira si quedó vacía. Si algo no pudo pasar a la Papelera, se deja ahí y queda anotado.
+            if let entrega {
+                for j in pendientes.indices { rmdir(entrega + "/\(j)") }
+                rmdir(entrega)
             }
         }
 

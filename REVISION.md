@@ -14,7 +14,7 @@ Está escrito para que se pueda comprobar, no para tranquilizar.
 - **Método:** lectura del código siguiendo cada flujo completo, pruebas propias sobre árboles de carpetas falsos con apps hechas
   para engañar, y búsquedas de solo lectura sobre las apps instaladas en el Mac donde se desarrolló.
 
-Cada corrección se hizo escribiendo primero una prueba que reproduce el problema. El juego de pruebas pasó de 90 a 123.
+Cada corrección se hizo escribiendo primero una prueba que reproduce el problema. El juego de pruebas pasó de 90 a 123 durante la revisión, y a 125 con lo que apareció después.
 En el código del administrador, además, se rompió a propósito cada protección para confirmar que alguna prueba lo detecta.
 
 ## Qué se encontró en la primera pasada
@@ -84,6 +84,22 @@ funcionando quedaron resueltas, la comprobación del programa antes de ejecutarl
 regresiones. El revisor fabricó dos binarios alterados con la misma identidad que el original: macOS los detuvo antes de que
 ejecutaran nada.
 
+## Después de la revisión: la prueba con contraseña real
+
+El paso de administrador se había reescrito y nunca había corrido con permisos de verdad, así que se probó con una app
+de prueba que tenía una carpeta y un archivo de preferencias en `/Library`, más un enlace puesto a propósito.
+
+- **Borrado definitivo:** completo. No siguió el enlace.
+- **Mandar a la Papelera: falló la primera vez.** macOS no deja que un proceso de administrador entre a la Papelera del usuario,
+  ni siquiera si la app tiene "Acceso total al disco". Las pruebas automáticas no lo mostraban porque corren sin privilegios
+  y con una Papelera de mentira. La app avisó del fallo y dejó los archivos en su lugar.
+- **Corrección:** el administrador ya no entra a la Papelera. Deja cada cosa en una carpeta de entrega que el usuario crea
+  en `/Users/Shared` (solo suya), le entrega la propiedad ahí, y después la app, sin privilegios, la pasa a la Papelera.
+  Se repitió la prueba y salió completa.
+
+Este último cambio es posterior a la última pasada del revisor: tiene pruebas automáticas y la prueba real, pero no
+pasó por la revisión independiente.
+
 ## Lo que la revisión encontró sólido
 
 - No hay inyección de órdenes por nombres de archivo, etiquetas de servicios ni contenido de archivos de configuración.
@@ -112,7 +128,8 @@ Lo que sigue abierto, según la última pasada y según lo que no se pudo probar
 - **Mandar a la Papelera algo que está en otro disco y necesita administrador no funciona.** Hay que usar el borrado definitivo.
 - **Quien pueda modificar la app instalada antes de abrirla** puede hacer que el pedido de contraseña ejecute otra cosa.
   Es el mismo riesgo de cualquier app que pide tu contraseña.
-- **El paso con contraseña de administrador se rehízo en esta revisión.** Después se probó con permisos reales el borrado
-  definitivo de una app de prueba con piezas en `/Library`: salió completo y no siguió un enlace puesto a propósito.
-  Mandar a la Papelera lo que está en zonas del sistema solo tiene pruebas automáticas, que corren sin privilegios.
+- **El paso con contraseña de administrador solo se probó de verdad con una app de prueba** y con archivos en `/Library`.
+  Con esta versión todavía no se eliminó una app real instalada en `/Applications` que necesite contraseña.
+- **Si el administrador tiene que quitar algo dentro de una carpeta que macOS protege por privacidad** (Documentos, Escritorio,
+  los contenedores de otras apps), macOS puede impedírselo. La app lo avisa y no borra nada.
 - **Se probó en un solo Mac** (macOS 26, Apple Silicon).

@@ -20,8 +20,9 @@ struct FalloPrivilegiado: Error {
 ///
 /// - Cada carpeta se abre pieza por pieza desde la raíz y se rechaza cualquier enlace en el camino.
 /// - Borrar, mover y cambiar de dueño se hacen siempre relativos a una carpeta ya abierta.
-/// - Al entregar algo a la Papelera del usuario, no se cambia el dueño de archivos con más de un nombre
-///   (enlaces duros), que podrían ser en realidad archivos del sistema.
+/// - Lo que va a la Papelera no lo lleva el administrador hasta allá: lo deja en una carpeta de entrega
+///   que el usuario preparó, y le entrega la propiedad. No se cambia el dueño de archivos con más de un
+///   nombre (enlaces duros), que podrían ser en realidad archivos del sistema.
 /// - Cada ruta vuelve a pasar por la guardia justo antes de actuar.
 enum Privilegiado {
     private static let nivelMaximo = 200
@@ -64,8 +65,11 @@ enum Privilegiado {
                     if let motivo = guardia.motivoRechazo(ruta, comoApp: comoApp) {
                         throw FalloPrivilegiado(mensaje: "No se toca por seguridad: \(motivo).")
                     }
-                    guard carpeta.hasPrefix(lote.home + "/.Trash/"), !carpeta.contains("/../"), !carpeta.hasSuffix("/..") else {
-                        throw FalloPrivilegiado(mensaje: "El destino no está en la Papelera del usuario.")
+                    // El administrador no entra a la Papelera (macOS la protege y no se lo permite): entrega lo que
+                    // mueve en una carpeta que el usuario preparó para eso, y la app lo pasa después a la Papelera.
+                    guard carpeta.hasPrefix(lote.raiz + "/Users/Shared/.the-eliminator-"),
+                          !carpeta.split(separator: "/").contains(where: { $0 == ".." || $0 == "." }) else {
+                        throw FalloPrivilegiado(mensaje: "El destino no es la carpeta de entrega.")
                     }
                     try mover(ruta, aCarpeta: carpeta, uid: lote.uid, gid: lote.gid)
                 case .descargar(let etiqueta):
@@ -179,7 +183,7 @@ enum Privilegiado {
 
     // MARK: Mover a la Papelera
 
-    /// Mueve `ruta` a una carpeta de la Papelera que el usuario ya creó, y le entrega la propiedad.
+    /// Mueve `ruta` a la carpeta de entrega que el usuario ya creó, y le entrega la propiedad.
     /// Devuelve cuántos archivos quedaron sin cambiar de dueño por tener enlaces duros.
     @discardableResult
     static func mover(_ ruta: String, aCarpeta destino: String, uid: UInt32, gid: UInt32) throws -> Int {
@@ -190,8 +194,8 @@ enum Privilegiado {
         defer { close(papelera) }
 
         var datos = stat()
-        guard fstat(papelera, &datos) == 0, datos.st_uid == uid else {
-            throw FalloPrivilegiado(mensaje: "La carpeta de destino no es del usuario: no se mueve nada.")
+        guard fstat(papelera, &datos) == 0, datos.st_uid == uid, (datos.st_mode & 0o022) == 0 else {
+            throw FalloPrivilegiado(mensaje: "La carpeta de entrega no es solo del usuario: no se mueve nada.")
         }
         guard renameatx_np(origen, nombre, papelera, nombre, UInt32(RENAME_EXCL)) == 0 else {
             if errno == EXDEV {

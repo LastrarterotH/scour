@@ -301,16 +301,17 @@ prueba("borra y mueve de verdad y reporta cada resultado") {
     let e = Entorno.dePrueba(base: base)
     archivo(e.lib("Caches/uno con espacio.txt"))
     archivo(e.lib("Caches/carpeta/adentro/d'os.txt"))
-    carpeta(e.home + "/.Trash/sesion/sub")
+    let entrega = e.sis("/Users/Shared/.the-eliminator-prueba")
+    carpeta(entrega + "/0")
     let ops: [OperacionAdmin] = [
         .borrar(e.lib("Caches/uno con espacio.txt"), comoApp: false),
-        .mover(e.lib("Caches/carpeta"), aCarpeta: e.home + "/.Trash/sesion/sub", comoApp: false),
+        .mover(e.lib("Caches/carpeta"), aCarpeta: entrega + "/0", comoApp: false),
         .borrar(e.lib("Caches/no-existe.txt"), comoApp: false),
     ]
     let res = GuionAdmin.interpretar(Privilegiado.ejecutar(lote(e, ops)), total: ops.count)
     try esperar(!existe(e.lib("Caches/uno con espacio.txt")))
     try esperar(!existe(e.lib("Caches/carpeta")))
-    try esperar(existe(e.home + "/.Trash/sesion/sub/carpeta/adentro/d'os.txt"))
+    try esperar(existe(entrega + "/0/carpeta/adentro/d'os.txt"))
     try igual(res[0]?.ok, true)
     try igual(res[1]?.ok, true)
     try igual(res[2]?.ok, true)  // borrar algo que ya no existe no es un error
@@ -373,7 +374,7 @@ prueba("el pedido de contraseña es AppleScript válido (se compila, no se ejecu
     let e = Entorno(home: "/Users/x", raiz: "", usuario: "x", uid: 501, gid: 20, esReal: false, carpetasVolatiles: [])
     let ops: [OperacionAdmin] = [.descargar("com.x.y"), .matar(123, dentroDe: "/Applications/X.app"),
                                  .borrar("/Library/LaunchDaemons/com.x \"y\" 'z'.plist", comoApp: false),
-                                 .mover("/Library/a", aCarpeta: "/Users/x/.Trash/s/Library", comoApp: false)]
+                                 .mover("/Library/a", aCarpeta: "/Users/Shared/.the-eliminator-abc/0", comoApp: false)]
     let orden = GuionAdmin.orden(lote(e, ops), ejecutable: "/Applications/The Eliminator.app/Contents/MacOS/The Eliminator",
                                  cdhash: String(repeating: "a", count: 40))
     let script = GuionAdmin.appleScript(guion: orden, mensaje: "The Eliminator necesita \"permiso\" de administrador.")
@@ -387,7 +388,7 @@ prueba("el AppleScript escapa comillas y barras") {
 }
 prueba("el lote viaja completo de ida y vuelta") {
     let e = Entorno(home: "/Users/x", raiz: "", usuario: "x", uid: 501, gid: 20, esReal: false, carpetasVolatiles: ["/private/var/folders/a/b/C"])
-    let original = lote(e, [.borrar("/Library/a b", comoApp: true), .mover("/Library/c", aCarpeta: "/Users/x/.Trash/s", comoApp: false),
+    let original = lote(e, [.borrar("/Library/a b", comoApp: true), .mover("/Library/c", aCarpeta: "/Users/Shared/.the-eliminator-abc/0", comoApp: false),
                             .descargar("com.x.y"), .matar(77, dentroDe: "/Applications/X.app")])
     let datos = try JSONEncoder().encode(original)
     try igual(try JSONDecoder().decode(LoteAdmin.self, from: datos), original)
@@ -401,7 +402,8 @@ do {
     defer { try? fm.removeItem(atPath: base) }
     let e = Entorno.dePrueba(base: base)
     archivo(e.home + "/Documents/Tesis/capitulo.docx")
-    carpeta(e.home + "/.Trash/sesion")
+    let entrega = e.sis("/Users/Shared/.the-eliminator-prueba")
+    carpeta(entrega + "/0")
 
     prueba("vuelve a pasar cada ruta por la guardia") {
         let ops: [OperacionAdmin] = [.borrar(e.home + "/Documents/Tesis", comoApp: false), .borrar(e.lib("Preferences"), comoApp: false)]
@@ -417,7 +419,7 @@ do {
         carpeta(e.lib("Caches"))
         try fm.createSymbolicLink(atPath: e.lib("Caches/puente"), withDestinationPath: e.home + "/Documents")
         let ops: [OperacionAdmin] = [.borrar(e.lib("Caches/puente/Tesis"), comoApp: false),
-                                     .mover(e.lib("Caches/puente/Tesis"), aCarpeta: e.home + "/.Trash/sesion", comoApp: false)]
+                                     .mover(e.lib("Caches/puente/Tesis"), aCarpeta: entrega + "/0", comoApp: false)]
         let res = GuionAdmin.interpretar(Privilegiado.ejecutar(lote(e, ops)), total: ops.count)
         try igual(res[0]?.ok, false)
         try igual(res[1]?.ok, false)
@@ -431,21 +433,34 @@ do {
         try esperar(!existe(e.lib("Caches/com.acme.fantasma")))
         try esperar(existe(e.home + "/Documents/Tesis/capitulo.docx"), "borró lo apuntado por el enlace")
     }
-    prueba("solo mueve hacia la Papelera del usuario") {
+    prueba("solo mueve hacia la carpeta de entrega que preparó el usuario") {
         archivo(e.lib("Caches/com.acme.otro/x"))
         carpeta(e.sis("/Library/LaunchDaemons"))
+        carpeta(e.home + "/.Trash/sesion")
         let ops: [OperacionAdmin] = [.mover(e.lib("Caches/com.acme.otro"), aCarpeta: e.sis("/Library/LaunchDaemons"), comoApp: false),
-                                     .mover(e.lib("Caches/com.acme.otro"), aCarpeta: e.home + "/.Trash/sesion/../../Documents", comoApp: false)]
+                                     .mover(e.lib("Caches/com.acme.otro"), aCarpeta: entrega + "/0/../../../../home/Documents", comoApp: false),
+                                     .mover(e.lib("Caches/com.acme.otro"), aCarpeta: e.home + "/.Trash/sesion", comoApp: false)]
         let res = GuionAdmin.interpretar(Privilegiado.ejecutar(lote(e, ops)), total: ops.count)
         try igual(res[0]?.ok, false)
         try igual(res[1]?.ok, false)
+        try igual(res[2]?.ok, false)   // el administrador ya no entra a la Papelera: macOS no se lo permite
         try esperar(existe(e.lib("Caches/com.acme.otro/x")))
     }
-    prueba("si la carpeta de la Papelera fue cambiada por un enlace, no mueve nada") {
+    prueba("no entrega nada en una carpeta que otros puedan escribir") {
+        archivo(e.lib("Caches/com.acme.quinto/x"))
+        let abierta = e.sis("/Users/Shared/.the-eliminator-abierta")
+        carpeta(abierta)
+        _ = Proceso.correr("/bin/chmod", ["777", abierta])
+        let res = GuionAdmin.interpretar(Privilegiado.ejecutar(lote(e, [.mover(e.lib("Caches/com.acme.quinto"), aCarpeta: abierta, comoApp: false)])), total: 1)
+        try igual(res[0]?.ok, false)
+        try esperar(existe(e.lib("Caches/com.acme.quinto/x")))
+    }
+    prueba("si la carpeta de entrega fue cambiada por un enlace, no mueve nada") {
         archivo(e.lib("Caches/com.acme.tercero/x"))
         carpeta(e.sis("/Library/LaunchDaemons"))
-        try fm.createSymbolicLink(atPath: e.home + "/.Trash/trampa", withDestinationPath: e.sis("/Library/LaunchDaemons"))
-        let res = GuionAdmin.interpretar(Privilegiado.ejecutar(lote(e, [.mover(e.lib("Caches/com.acme.tercero"), aCarpeta: e.home + "/.Trash/trampa", comoApp: false)])), total: 1)
+        let trampa = e.sis("/Users/Shared/.the-eliminator-trampa")
+        try fm.createSymbolicLink(atPath: trampa, withDestinationPath: e.sis("/Library/LaunchDaemons"))
+        let res = GuionAdmin.interpretar(Privilegiado.ejecutar(lote(e, [.mover(e.lib("Caches/com.acme.tercero"), aCarpeta: trampa, comoApp: false)])), total: 1)
         try igual(res[0]?.ok, false)
         try esperar(existe(e.lib("Caches/com.acme.tercero/x")))
         try esperar(Disco.hijos(e.sis("/Library/LaunchDaemons")).isEmpty, "movió algo a una carpeta del sistema")
@@ -455,9 +470,9 @@ do {
         archivo(e.home + "/Documents/original.txt")
         archivo(e.lib("Caches/com.acme.cuarto/normal.txt"))
         try fm.linkItem(atPath: e.home + "/Documents/original.txt", toPath: e.lib("Caches/com.acme.cuarto/duro.txt"))
-        let omitidos = try Privilegiado.mover(e.lib("Caches/com.acme.cuarto"), aCarpeta: e.home + "/.Trash/sesion", uid: e.uid, gid: e.gid)
+        let omitidos = try Privilegiado.mover(e.lib("Caches/com.acme.cuarto"), aCarpeta: entrega + "/0", uid: e.uid, gid: e.gid)
         try igual(omitidos, 1)
-        try esperar(existe(e.home + "/.Trash/sesion/com.acme.cuarto/normal.txt"))
+        try esperar(existe(entrega + "/0/com.acme.cuarto/normal.txt"))
     }
     prueba("no cierra un proceso que ya no es de la app") {
         let dormilon = Process()
@@ -797,6 +812,37 @@ do {
             try esperar(a.destino != nil && existe(a.destino!), "no está en la papelera: \(a.objetivo)")
             try esperar(a.destino!.hasPrefix(e.home + "/.Trash/"), a.destino!)
         }
+    }
+    prueba("lo que necesita administrador llega a la Papelera sin que el administrador entre en ella") {
+        // El fallo que apareció en la prueba real: macOS no deja que el proceso de administrador abra la Papelera.
+        let base2 = temporal + "eliminator-papadm-\(UUID().uuidString)"
+        defer { _ = Proceso.correr("/bin/chmod", ["-R", "u+w", base2]); try? fm.removeItem(atPath: base2) }
+        let (e2, app2) = armarMac(base2)
+        let otras2 = Escaner(entorno: e2).appsInstaladas().filter { $0.ruta != app2.ruta }
+        let sel = Escaner(entorno: e2).buscar(app: app2, otras: otras2).filter { $0.certeza == .propia }
+        var lotes: [LoteAdmin] = []
+        let motor2 = Desinstalador(entorno: e2) { lote, mensaje in
+            lotes.append(lote)
+            _ = Proceso.correr("/bin/chmod", ["-R", "u+w", e2.sis("/Library/PrivilegedHelperTools")])
+            return GuionAdmin.ejecutorLocal(lote, mensaje)
+        }
+        _ = Proceso.correr("/bin/chmod", ["555", e2.sis("/Library/PrivilegedHelperTools")])
+        let inf = motor2.ejecutar(app: app2, otras: otras2, seleccion: sel, modo: .papelera) { _, _ in }
+        let ayudante = e2.sis("/Library/PrivilegedHelperTools/com.acme.privilegiado")
+        try igual(lotes.count, 1)
+        for op in lotes.first?.operaciones ?? [] {
+            if case .mover(_, let carpeta, _) = op {
+                try esperar(!carpeta.contains("/.Trash"), "le pidió al administrador entrar a la Papelera: \(carpeta)")
+                try esperar(carpeta.hasPrefix(e2.sis("/Users/Shared/.the-eliminator-")), carpeta)
+            }
+        }
+        try esperar(!existe(ayudante), "el ayudante sigue en su lugar")
+        let accion = inf.acciones.first { $0.objetivo == ayudante }
+        try igual(accion?.ok, true)
+        try esperar(accion?.conAdmin == true && accion?.tipo == "papelera")
+        try esperar((accion?.destino ?? "").hasPrefix(e2.home + "/.Trash/") && existe(accion?.destino ?? "/no"), "no llegó a la Papelera: \(accion?.destino ?? "nil")")
+        try esperar(Disco.hijos(e2.sis("/Users/Shared")).filter { $0.hasPrefix(".the-eliminator-") }.isEmpty, "quedó la carpeta de entrega")
+        try esperar(inf.fallidas.isEmpty, "\(inf.fallidas.map { $0.objetivo + ": " + $0.detalle })")
     }
     prueba("si la carpeta del fabricante queda vacía, se limpia") {
         // Se quita lo compartido a mano para simular que Fantasma era lo único de Acme.

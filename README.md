@@ -84,7 +84,8 @@ Un desinstalador se equivoca borrando de más, y además corre una parte como ad
   Una carpeta que contiene otra app instalada nunca se propone ni se borra.
 - **El administrador no trabaja con rutas de texto** (`Fuentes/Nucleo/Privilegiado.swift`). Abre cada carpeta pieza por pieza sin seguir enlaces
   y borra o mueve siempre relativo a una carpeta ya abierta, así nadie puede cambiarle una ruta por otra entre la revisión y el borrado.
-  Al mandar algo a la Papelera no cambia el dueño de archivos con enlaces duros.
+  No entra a la Papelera (macOS no se lo permite): deja lo que mueve en una carpeta de entrega que el usuario creó,
+  le entrega la propiedad ahí, y la app lo pasa a la Papelera sin privilegios. No cambia el dueño de archivos con enlaces duros.
 - **Antes de cerrar un proceso** de otro usuario vuelve a comprobar que su programa siga siendo de la app.
 
 Límites que conviene conocer:
@@ -113,7 +114,7 @@ El detalle de lo que encontró y lo que se corrigió está en [REVISION.md](REVI
 ## Desarrollo
 
 ```
-./probar.sh        # 123 pruebas del núcleo (trabajan sobre carpetas falsas, no tocan el Mac)
+./probar.sh        # 125 pruebas del núcleo (trabajan sobre carpetas falsas, no tocan el Mac)
 ./build.sh         # compila e instala en /Applications
 ./build.sh --local # compila en .build/ sin instalar
 ./icono.sh         # regenera AppIcon.icns
