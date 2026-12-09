@@ -22,14 +22,16 @@ struct ScourApp: App {
                 .environmentObject(tienda)
                 .frame(minWidth: 940, minHeight: 620)
                 .onAppear {
-                    // La ventana, su barra de título y los cuadros de diálogo son siempre oscuros.
-                    NSApp.appearance = NSAppearance(named: .darkAqua)
+                    // La ventana, su barra de título y los cuadros de diálogo son siempre claros.
+                    NSApp.appearance = NSAppearance(named: .aqua)
+                    Traspaso.traspasarAnteriores()
                     tienda.revisarAcceso()
                     tienda.cargarApps()
                     tienda.cargarHistorial()
                 }
         }
-        .defaultSize(width: 1100, height: 740)
+        .windowStyle(.hiddenTitleBar)
+        .defaultSize(width: 1160, height: 768)
         .commands {
             CommandGroup(replacing: .newItem) {}
             CommandGroup(after: .toolbar) {
@@ -50,7 +52,7 @@ enum Foto {
         let tienda = Tienda()
         tienda.revisarAcceso()
         tienda.cargarApps()
-        esperar(4) { !tienda.apps.isEmpty && tienda.apps.allSatisfy { $0.bytes != nil } }
+        esperar(25) { !tienda.apps.isEmpty && tienda.apps.allSatisfy { $0.bytes != nil } }
 
         for oscuro in [true] {
             let sufijo = ""
@@ -112,16 +114,16 @@ enum Foto {
     }
 
     /// Alto de la ventana dibujada. Con FOTO_ALTO se puede pedir una más alta para ver lo que queda bajo el pliegue.
-    private static let alto: CGFloat = ProcessInfo.processInfo.environment["FOTO_ALTO"].flatMap { Double($0) }.map { CGFloat($0) } ?? 740
+    private static let alto: CGFloat = ProcessInfo.processInfo.environment["FOTO_ALTO"].flatMap { Double($0) }.map { CGFloat($0) } ?? 768
 
     private static func guardar(_ tienda: Tienda, _ ruta: String, _ oscuro: Bool) {
-        guardar(AnyView(VistaPrincipal().environmentObject(tienda)), NSSize(width: 1100, height: alto), ruta)
+        guardar(AnyView(VistaPrincipal().environmentObject(tienda)), NSSize(width: 1160, height: alto), ruta)
     }
 
     private static func guardar(_ contenido: AnyView, _ tamano: NSSize, _ ruta: String) {
         let vista = NSHostingView(rootView: contenido.frame(width: tamano.width, height: tamano.height))
         let ventana = NSWindow(contentRect: NSRect(origin: .zero, size: tamano), styleMask: [.titled], backing: .buffered, defer: false)
-        ventana.appearance = NSAppearance(named: .darkAqua)
+        ventana.appearance = NSAppearance(named: .aqua)
         ventana.contentView = vista
         vista.frame = NSRect(origin: .zero, size: tamano)
         vista.layoutSubtreeIfNeeded()

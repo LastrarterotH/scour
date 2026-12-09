@@ -7,23 +7,32 @@ struct VistaPrincipal: View {
     var body: some View {
         HStack(spacing: 0) {
             BarraLateral()
-                .frame(width: 286)
-            Rectangle().fill(Tema.trazo).frame(width: 1)
+                .frame(width: Diseno.anchoLateral)
+            Rectangle().fill(Diseno.linea).frame(width: 1)
             contenido
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(Tema.lienzo)
+                .background(vieja ? Tema.lienzo : Diseno.ventana)
         }
-        .background(Tema.panel)
-        .tint(Tema.carmin)
-        .environment(\.colorScheme, .dark)
-        .preferredColorScheme(.dark)
+        .background(Diseno.ventana)
+        .ignoresSafeArea()
+        .tint(Diseno.tinta)
+        .foregroundStyle(Diseno.tinta)
+        .environment(\.colorScheme, vieja ? .dark : .light)
         .sheet(isPresented: $tienda.pidiendoConfirmacion) {
             HojaConfirmacion().environmentObject(tienda).environment(\.colorScheme, .dark)
+        }
+        .dropDestination(for: URL.self) { urls, _ in
+            guard let app = urls.first(where: { $0.isFileURL && $0.pathExtension.lowercased() == "app" }) else { return false }
+            tienda.elegir(ruta: app.path)
+            return true
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             tienda.revisarAcceso()
         }
     }
+
+    /// Las pantallas que aún no se rehacen siguen con el tema oscuro hasta sus tareas.
+    private var vieja: Bool { tienda.panel == .historial || tienda.fase != .inicio }
 
     @ViewBuilder private var contenido: some View {
         if tienda.panel == .historial {
@@ -39,6 +48,49 @@ struct VistaPrincipal: View {
     }
 }
 
+// MARK: - Barras
+
+/// Barra superior del contenido (.barra-sup): 46 pt con línea abajo, título a la izquierda y acciones a la derecha.
+struct BarraSuperior<Acciones: View>: View {
+    let titulo: String
+    var dato: String? = nil
+    @ViewBuilder var acciones: Acciones
+
+    var body: some View {
+        HStack(spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(titulo).font(Diseno.letra(13, .semibold)).tracking(-0.065).foregroundStyle(Diseno.tinta)
+                if let dato { Text(dato).font(Diseno.letra(13)).foregroundStyle(Diseno.gris) }
+            }
+            .lineLimit(1)
+            Spacer(minLength: 0)
+            acciones
+        }
+        .padding(.leading, 28).padding(.trailing, 16)
+        .frame(height: Diseno.altoBarra)
+        .overlay(alignment: .bottom) { Rectangle().fill(Diseno.linea).frame(height: 1) }
+    }
+}
+
+extension BarraSuperior where Acciones == EmptyView {
+    init(titulo: String, dato: String? = nil) {
+        self.init(titulo: titulo, dato: dato) { EmptyView() }
+    }
+}
+
+/// Barra inferior (.barra-inf): 62 pt con línea arriba, información a la izquierda y botones a la derecha.
+struct BarraInferior<Contenido: View>: View {
+    @ViewBuilder var contenido: Contenido
+
+    var body: some View {
+        HStack(spacing: 10) { contenido }
+            .padding(.leading, 28).padding(.trailing, 16)
+            .frame(height: Diseno.altoBarraInferior)
+            .background(Diseno.ventana)
+            .overlay(alignment: .top) { Rectangle().fill(Diseno.linea).frame(height: 1) }
+    }
+}
+
 // MARK: - Barra lateral
 
 struct BarraLateral: View {
@@ -46,88 +98,102 @@ struct BarraLateral: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            VStack(alignment: .leading, spacing: 12) {
-                HStack(spacing: 8) {
-                    OjoRojo(lado: 11)
-                    Text("THE ELIMINATOR").font(.system(size: 12.5, weight: .heavy).width(.expanded)).tracking(1.4)
-                        .foregroundStyle(Tema.cromo)
-                    Spacer()
+            // Aquí queda el semáforo de la ventana (46 pt).
+            Color.clear.frame(height: Diseno.altoBarra)
+
+            HStack(alignment: .lastTextBaseline) {
+                Logotipo(tamano: 32)
+                Spacer(minLength: 0)
+                HStack(spacing: 3) {
+                    Text(tienda.ordenPorTamano ? "Tamaño" : "Nombre").font(Diseno.letra(12, .medium))
+                    Icono(glifo: .chev, tamano: 12)
+                }
+                .foregroundStyle(Diseno.gris)
+                .overlay {
                     Menu {
                         Picker("Ordenar", selection: $tienda.ordenPorTamano) {
-                            Text("Por nombre").tag(false)
-                            Text("Por tamaño").tag(true)
+                            Text("Nombre").tag(false)
+                            Text("Tamaño").tag(true)
                         }
                         .pickerStyle(.inline)
                     } label: {
-                        Image(systemName: "arrow.up.arrow.down").font(.system(size: 12, weight: .medium))
+                        Color.white.opacity(0.001)
                     }
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
-                    .fixedSize()
                     .help("Ordenar la lista")
                 }
-                HStack(spacing: 6) {
-                    Image(systemName: "magnifyingglass").font(.system(size: 12)).foregroundStyle(Tema.tintaSuave)
-                    TextField("Buscar app", text: $tienda.busqueda)
-                        .textFieldStyle(.plain)
-                        .font(Tema.cuerpo)
-                }
-                .padding(.horizontal, 9).padding(.vertical, 6)
-                .background(Biselado(corte: 6).fill(Color.black.opacity(0.35)))
-                .overlay(Biselado(corte: 6).strokeBorder(Tema.trazo))
             }
-            .padding(.horizontal, 14).padding(.top, 16).padding(.bottom, 10)
+            .padding(.horizontal, 18).padding(.top, 6).padding(.bottom, 14)
+
+            HStack(spacing: 7) {
+                Icono(glifo: .lupa, tamano: 14).foregroundStyle(Diseno.gris2)
+                TextField("", text: $tienda.busqueda, prompt: Text("Buscar app").foregroundColor(Diseno.gris2))
+                    .textFieldStyle(.plain)
+                    .font(Diseno.letra(13))
+                    .foregroundStyle(Diseno.tinta)
+            }
+            .padding(.horizontal, 9)
+            .frame(height: 30)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(Diseno.ventana))
+            .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(Diseno.linea, lineWidth: 1))
+            .padding(.horizontal, 14).padding(.bottom, 10)
 
             ScrollView {
-                LazyVStack(spacing: 2) {
+                LazyVStack(spacing: 0) {
                     ForEach(tienda.appsVisibles) { app in
                         FilaApp(app: app, elegida: tienda.panel == .apps && tienda.actual?.ruta == app.id)
                             .onTapGesture { tienda.seleccionar(app.identidad) }
                     }
                     if tienda.appsVisibles.isEmpty {
                         Text(tienda.apps.isEmpty ? "Buscando apps instaladas…" : "Ninguna app coincide con la búsqueda.")
-                            .font(Tema.menor).foregroundStyle(Tema.tintaSuave)
+                            .font(Diseno.letra(12)).foregroundStyle(Diseno.gris)
                             .padding(.top, 24)
                     }
                 }
-                .padding(.horizontal, 8).padding(.bottom, 8)
+                .padding(.horizontal, 8).padding(.vertical, 2)
             }
 
-            Rectangle().fill(Tema.trazo).frame(height: 1)
-            VStack(spacing: 2) {
-                BotonLateral(icono: "plus.app", texto: "Elegir otra app…", activo: false) { tienda.elegirOtra() }
-                BotonLateral(icono: "clock.arrow.circlepath",
-                             texto: tienda.historial.isEmpty ? "Historial" : "Historial (\(tienda.historial.count))",
-                             activo: tienda.panel == .historial) {
+            VStack(spacing: 0) {
+                BotonLateral(glifo: .mas, texto: "Elegir otra app…", dato: nil, activo: false) { tienda.elegirOtra() }
+                BotonLateral(glifo: .reloj, texto: "Historial", dato: "\(tienda.historial.count)", activo: tienda.panel == .historial) {
                     tienda.panel = tienda.panel == .historial ? .apps : .historial
                 }
             }
             .padding(8)
+            .overlay(alignment: .top) { Rectangle().fill(Diseno.linea).frame(height: 1) }
         }
-        .background(Tema.acero)
+        .background(Diseno.lateral)
     }
 }
 
-struct BotonLateral: View {
-    let icono: String
+/// Botón del pie de la barra lateral (.pie-lat button): 32 pt, esquinas 7, resaltado si está abierto.
+private struct BotonLateral: View {
+    let glifo: Glifo
     let texto: String
+    let dato: String?
     let activo: Bool
     let accion: () -> Void
+    @State private var encima = false
 
     var body: some View {
         Button(action: accion) {
-            HStack(spacing: 8) {
-                Image(systemName: icono).font(.system(size: 13)).frame(width: 18)
-                Text(texto).font(Tema.cuerpo)
-                Spacer()
+            HStack(spacing: 9) {
+                Icono(glifo: glifo, tamano: 16)
+                Text(texto).font(Diseno.letra(13, activo ? .semibold : .medium))
+                Spacer(minLength: 0)
+                if let dato {
+                    Text(dato).font(Diseno.letra(13).monospacedDigit()).foregroundStyle(Diseno.gris)
+                }
             }
-            .foregroundStyle(Tema.tinta)
-            .padding(.horizontal, 8).padding(.vertical, 6)
-            .background(Biselado(corte: 5).fill(activo ? Tema.seleccion : Color.clear))
-            .overlay(Biselado(corte: 5).strokeBorder(activo ? Tema.carmin.opacity(0.5) : Color.clear))
+            .foregroundStyle(Diseno.tinta)
+            .padding(.horizontal, 10)
+            .frame(height: 32)
+            .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(activo ? Diseno.elegido : (encima ? Diseno.hover : Color.clear)))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+        .onHover { encima = $0 }
     }
 }
 
@@ -161,119 +227,114 @@ struct IconoApp: View {
 struct FilaApp: View {
     let app: AppListada
     let elegida: Bool
-
     @State private var encima = false
 
     var body: some View {
-        HStack(spacing: 11) {
-            IconoApp(ruta: app.id, lado: 30)
-                .overlay { if elegida { MiraFijada().frame(width: 39, height: 39) } }
+        HStack(spacing: 6) {
+            IconoApp(ruta: app.id, lado: 32)
             VStack(alignment: .leading, spacing: 1) {
                 Text(app.identidad.nombre)
-                    .font(.system(size: 13, weight: elegida ? .semibold : .regular))
-                    .foregroundStyle(elegida ? Color.white : Tema.tinta)
+                    .font(Diseno.letra(13, elegida ? .semibold : .medium))
+                    .tracking(-0.065)
+                    .foregroundStyle(Diseno.tinta)
                     .lineLimit(1)
                 Text(app.bytes.map { Formato.bytes($0) } ?? " ")
-                    .font(.system(size: 10.5, design: .monospaced)).foregroundStyle(elegida ? Tema.rosa : Tema.tintaSuave)
+                    .font(Diseno.letra(11.5).monospacedDigit()).foregroundStyle(Diseno.gris)
             }
             Spacer(minLength: 0)
-            if elegida {
-                Text("OBJETIVO").font(Tema.rotulo(8.5)).tracking(1).foregroundStyle(Tema.carmin)
-            }
         }
-        .padding(.leading, 13).padding(.trailing, 9).padding(.vertical, 6)
-        .background(
-            elegida
-                ? AnyShapeStyle(LinearGradient(colors: [Tema.carmin.opacity(0.26), Tema.carmin.opacity(0.03)], startPoint: .leading, endPoint: .trailing))
-                : AnyShapeStyle(Color.white.opacity(encima ? 0.045 : 0))
-        )
-        .overlay(alignment: .leading) {
-            if elegida { Rectangle().fill(Tema.carmin).frame(width: 3) }
-        }
+        .padding(.horizontal, 10)
+        .frame(height: 44)
+        .background(RoundedRectangle(cornerRadius: 8, style: .continuous).fill(elegida ? Diseno.elegido : (encima ? Diseno.hover : Color.clear)))
         .contentShape(Rectangle())
         .onHover { encima = $0 }
     }
 }
 
-/// La mira que se cierra sobre el ícono de la app elegida.
-struct MiraFijada: View {
-    @State private var fijada = false
-    @Environment(\.accessibilityReduceMotion) private var sinMovimiento
+// MARK: - Inicio
 
-    var body: some View {
-        Mira(brazo: 7).stroke(Tema.carmin, lineWidth: 1.5)
-            .scaleEffect(fijada ? 1 : 1.7)
-            .opacity(fijada ? 1 : 0)
-            .onAppear {
-                if sinMovimiento { fijada = true } else { withAnimation(.easeOut(duration: 0.28)) { fijada = true } }
-            }
-    }
-}
-
-// MARK: - Inicio y espera
-
+/// Tarjeta de aviso cuando falta "Acceso total al disco" (.aviso).
 struct AvisoAcceso: View {
     @EnvironmentObject var tienda: Tienda
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "lock.shield").font(.system(size: 20)).foregroundStyle(Tema.aviso)
-            VStack(alignment: .leading, spacing: 4) {
+            Icono(glifo: .alerta, tamano: 16).foregroundStyle(Diseno.ambar).padding(.top, 1)
+            VStack(alignment: .leading, spacing: 3) {
                 Text("Falta el permiso \"Acceso total al disco\"")
-                    .font(.system(size: 13, weight: .semibold)).foregroundStyle(Tema.tinta)
-                Text("Sin ese permiso macOS esconde parte de los datos de otras apps y no deja quitarlos. Actívalo para \(Marca.nombre) en Privacidad y seguridad, y vuelve a esta ventana.")
-                    .font(Tema.menor).foregroundStyle(Tema.tintaSuave)
+                    .font(Diseno.letra(13, .semibold)).foregroundStyle(Diseno.tinta)
+                Text("Sin él, macOS esconde parte de lo que dejan otras apps y no deja quitarlo. Actívalo para \(Marca.nombre) en Privacidad y seguridad, y vuelve a esta ventana.")
+                    .font(Diseno.letra(12)).foregroundStyle(Diseno.gris)
+                    .lineSpacing(3)
+                    .frame(maxWidth: 520, alignment: .leading)
                     .fixedSize(horizontal: false, vertical: true)
             }
             Spacer(minLength: 8)
-            Button("Abrir Ajustes de privacidad") { tienda.abrirAjustesDePrivacidad() }
-                .buttonStyle(BotonContorno())
+            Button("Abrir Ajustes") { tienda.abrirAjustesDePrivacidad() }
+                .buttonStyle(BotonComun())
         }
-        .padding(12)
-        .background(Biselado(corte: 9).fill(Tema.fondoAviso))
-        .overlay(Biselado(corte: 9).strokeBorder(Tema.aviso.opacity(0.4)))
+        .padding(.horizontal, 16).padding(.vertical, 14)
+        .modifier(Caja())
     }
 }
 
 struct VistaInicio: View {
     @EnvironmentObject var tienda: Tienda
-    private let pasos = [
-        "Elige la app en la lista de la izquierda.",
-        "Mira su análisis: quién la hizo, de dónde viene, qué es y qué hace en tu Mac.",
-        "Revisa todo lo que dejó: datos, cachés, servicios de arranque, piezas del sistema.",
-        "Elimínala. Al terminar, una segunda búsqueda confirma que no quedó nada.",
+    private let pasos: [(String, String)] = [
+        ("Elígela en la lista", "O arrastra una app a esta ventana."),
+        ("Mira quién la hizo y qué hace", "Su creador sale de la firma: lo comprobado se distingue de lo que la app dice de sí misma."),
+        ("Revisa lo que dejó", "Datos, cachés, servicios que arrancan solos y piezas del sistema, cada cosa con su motivo."),
+        ("Elimínala", "Al terminar, una segunda búsqueda confirma que no quedó nada."),
     ]
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 22) {
-            if !tienda.accesoTotal { AvisoAcceso() }
-            Spacer()
-            HStack(alignment: .center, spacing: 38) {
-                Reticula(lado: 150)
-                VStack(alignment: .leading, spacing: 14) {
-                    Rotulo(texto: "Sin objetivo fijado", tamano: 11, color: Tema.carmin)
-                    Text("Elige el objetivo.")
-                        .font(Tema.titular(44)).textCase(.uppercase).foregroundStyle(Tema.cromo)
-                    VStack(alignment: .leading, spacing: 9) {
-                        ForEach(Array(pasos.enumerated()), id: \.offset) { i, paso in
-                            HStack(alignment: .firstTextBaseline, spacing: 10) {
-                                Text("0\(i + 1)").font(Tema.rotulo(12)).foregroundStyle(Tema.carmin)
-                                Text(paso).font(.system(size: 14)).foregroundStyle(Tema.tinta.opacity(0.82))
-                                    .fixedSize(horizontal: false, vertical: true)
+        VStack(spacing: 0) {
+            BarraSuperior(titulo: "Todas las apps", dato: "\(tienda.cantidadApps) instaladas")
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    if !tienda.accesoTotal { AvisoAcceso().padding(.bottom, 26) }
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text("Elige una app.")
+                            .font(Diseno.letra(44, .bold)).tracking(-1.98)
+                            .foregroundStyle(Diseno.tinta)
+                        Text("Scour la analiza, encuentra todo lo que dejó en tu Mac y la quita sin dejar rastro.")
+                            .font(Diseno.letra(16)).tracking(-0.16)
+                            .foregroundStyle(Diseno.gris)
+                            .lineSpacing(2.4)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 12)
+                        VStack(spacing: 0) {
+                            ForEach(Array(pasos.enumerated()), id: \.offset) { i, paso in
+                                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                                    Text("\(i + 1)").font(Diseno.letra(13, .semibold).monospacedDigit())
+                                        .foregroundStyle(Diseno.gris2).frame(width: 34, alignment: .leading)
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(paso.0).font(Diseno.letra(14, .semibold)).tracking(-0.14).foregroundStyle(Diseno.tinta)
+                                        Text(paso.1).font(Diseno.letra(12.5)).foregroundStyle(Diseno.gris)
+                                            .fixedSize(horizontal: false, vertical: true)
+                                    }
+                                    Spacer(minLength: 0)
+                                }
+                                .padding(.vertical, 14)
+                                .overlay(alignment: .bottom) { Rectangle().fill(Diseno.linea).frame(height: 1) }
                             }
                         }
+                        .overlay(alignment: .top) { Rectangle().fill(Diseno.linea).frame(height: 1) }
+                        .padding(.top, 34)
+                        HStack(spacing: 7) {
+                            Icono(glifo: .reloj, tamano: 14)
+                            Text("Cada eliminación queda anotada en el Historial.").font(Diseno.letra(12))
+                        }
+                        .foregroundStyle(Diseno.gris)
+                        .padding(.top, 16)
                     }
-                    Text("Cada eliminación queda anotada en el Historial: qué era la app, qué se quitó y dónde estaba.")
-                        .font(Tema.menor).foregroundStyle(Tema.tintaSuave)
-                        .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: 620, alignment: .leading)
+                    .padding(.top, 54).padding(.leading, 12)
                 }
+                .padding(.horizontal, 28).padding(.top, 24).padding(.bottom, 28)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Spacer()
-            Spacer()
         }
-        .padding(.horizontal, 40).padding(.vertical, 24)
-        .frame(maxWidth: 820, alignment: .leading)
-        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
 

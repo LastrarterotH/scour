@@ -42,6 +42,8 @@ final class Tienda: ObservableObject {
 
     // MARK: Apps
 
+    var cantidadApps: Int { apps.count }
+
     var appsVisibles: [AppListada] {
         let texto = busqueda.trimmingCharacters(in: .whitespaces)
         var lista = apps
@@ -82,8 +84,13 @@ final class Tienda: ObservableObject {
         panelAbrir.allowedContentTypes = [.applicationBundle]
         panelAbrir.directoryURL = URL(fileURLWithPath: "/Applications")
         panelAbrir.allowsMultipleSelection = false
-        guard panelAbrir.runModal() == .OK, let url = panelAbrir.url,
-              let app = IdentidadApp.leer(ruta: url.path, conFirma: false) else { return }
+        guard panelAbrir.runModal() == .OK, let url = panelAbrir.url else { return }
+        elegir(ruta: url.path)
+    }
+
+    /// Elige una app por su ruta (el panel de "Elegir otra app…" y soltar una app sobre la ventana).
+    func elegir(ruta: String) {
+        guard let app = IdentidadApp.leer(ruta: ruta, conFirma: false) else { return }
         if app.bundleID == Tienda.idPropio { return }
         seleccionar(app)
     }
