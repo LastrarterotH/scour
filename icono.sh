@@ -19,5 +19,8 @@ for t in 16 32 128 256 512; do
     doble=$((t * 2))
     sips -z $doble $doble .build/icono-1024.png --out ".build/icono.iconset/icon_${t}x${t}@2x.png" >/dev/null
 done
+mkdir -p docs
+sips -z 512 512 .build/icono-1024.png --out docs/icono.png >/dev/null
+sips -z 64 64 .build/icono-1024.png --out docs/favicon.png >/dev/null
 iconutil -c icns .build/icono.iconset -o AppIcon.icns
 echo "Ícono listo: AppIcon.icns"
