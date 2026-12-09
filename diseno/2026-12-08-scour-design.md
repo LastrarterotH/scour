@@ -29,7 +29,7 @@ Decidido con ella el 2026-12-08:
 
 - Puesta junto a Seer, Scour se ve de la misma familia: misma letra, mismos grises, mismo logotipo con punto rojo, ícono hermano.
 - No queda ningún rastro visible de Terminator ni del nombre The Eliminator en la app, el ícono, el README ni la página. La única excepción es una línea que diga que antes se llamaba así.
-- Las 22 eliminaciones que ya están en su Mac aparecen en el Historial de Scour.
+- Las 11 eliminaciones que ya están en su Mac aparecen en el Historial de Scour.
 - Lo que borra y sus protecciones funcionan igual que hoy: pasan las 125 pruebas (con los nombres actualizados) y las nuevas, y una revisión de seguridad del cambio no encuentra nada grave.
 - En la prueba en vivo, quien la pidió elimina una app falsa con contraseña y la siente como una app profesional terminada.
 
@@ -180,7 +180,7 @@ Se borran `Tema` con su cromo y su acero, `Biselado`, `Mira`, `MiraFijada`, `Ret
 
 - Al eliminar, antes de tocar nada, Scour dibuja el ícono de la app a 128 × 128 px y lo guarda como PNG junto al registro, con el mismo nombre base que su `.json`.
 - `Informe` gana un campo opcional con el nombre de ese archivo. Los registros sin ese campo se siguen leyendo.
-- El Historial muestra ese ícono. Sin ícono, muestra uno neutro: un cuadrado redondeado de fondo `#EDEDF0` con el contorno de una app en gris claro. Así se verán las 22 eliminaciones que ya existen, que son de antes de este cambio.
+- El Historial muestra ese ícono. Sin ícono, muestra uno neutro: un cuadrado redondeado de fondo `#EDEDF0` con el contorno de una app en gris claro. Así se verán las 11 eliminaciones que ya existen, que son de antes de este cambio.
 - Si guardar el ícono falla, la eliminación sigue igual y el registro queda sin ícono.
 
 ### 6.7 Traspaso de los registros
@@ -239,7 +239,7 @@ Se borran `Tema` con su cromo y su acero, `Biselado`, `Mira`, `MiraFijada`, `Ret
 4. Búsqueda de `eliminator` en el repositorio: solo debe aparecer en `Marca.nombresAnteriores`, en el traspaso y sus pruebas, en la prueba del prefijo viejo, en `build.sh` (que borra la app vieja), en la línea del README, en la historia de `REVISION.md` y en `diseno/`.
 5. Prueba en vivo con quien la pidió, un paso por mensaje:
    - abrir Scour y darle Acceso total al disco;
-   - ver las 22 eliminaciones en el Historial, con ícono neutro;
+   - ver las 11 eliminaciones en el Historial, con ícono neutro;
    - eliminar con contraseña, en modo Papelera, una app falsa como la "Fantasmilla Zzyx" de la prueba anterior;
    - ver su ícono guardado en el Historial.
 
