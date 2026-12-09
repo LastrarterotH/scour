@@ -105,6 +105,7 @@ enum Consola {
             return informe.limpio ? 0 : 2
 
         case "--registros":
+            Traspaso.traspasarAnteriores()
             for i in Bitacora.porDefecto.listar() {
                 print("\(Formato.fecha(i.fecha))\t\(i.app.nombre)\t\(i.modo.titulo)\t\(Formato.bytes(i.bytesLiberados))\t\(Bitacora.resumen(i))")
             }

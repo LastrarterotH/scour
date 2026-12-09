@@ -1393,5 +1393,70 @@ do {
     }
 }
 
+// MARK: - Traspaso
+
+prueba("el traspaso mueve los registros viejos a la carpeta nueva") {
+    let base = temporal + "scour-traspaso-\(UUID().uuidString)"
+    defer { try? fm.removeItem(atPath: base) }
+    let madre = base + "/The Eliminator"
+    let vieja = madre + "/Registros", nueva = base + "/Scour/Registros"
+    archivo(vieja + "/a.json", "uno")
+    archivo(vieja + "/a.txt", "dos")
+    try igual(try Traspaso.moverRegistros(desde: vieja, hacia: nueva), 2)
+    try esperar(existe(nueva + "/a.json"))
+    try esperar(existe(nueva + "/a.txt"))
+    try esperar(!existe(vieja))
+    try esperar(!existe(madre))
+}
+prueba("el traspaso no sobrescribe: el grupo que choca toma un sufijo") {
+    let base = temporal + "scour-traspaso-\(UUID().uuidString)"
+    defer { try? fm.removeItem(atPath: base) }
+    let vieja = base + "/The Eliminator/Registros", nueva = base + "/Scour/Registros"
+    archivo(nueva + "/a.json", "nuevo")
+    archivo(vieja + "/a.json", "viejo")
+    archivo(vieja + "/a.txt", "texto")
+    try igual(try Traspaso.moverRegistros(desde: vieja, hacia: nueva), 2)
+    try igual(try String(contentsOfFile: nueva + "/a.json", encoding: .utf8), "nuevo")
+    try igual(try String(contentsOfFile: nueva + "/a (2).json", encoding: .utf8), "viejo")
+    try esperar(existe(nueva + "/a (2).txt"))
+    try esperar(!existe(nueva + "/a.txt"))
+}
+prueba("el traspaso deja la carpeta vieja si le queda algo") {
+    let base = temporal + "scour-traspaso-\(UUID().uuidString)"
+    defer { try? fm.removeItem(atPath: base) }
+    let madre = base + "/The Eliminator"
+    let vieja = madre + "/Registros", nueva = base + "/Scour/Registros"
+    archivo(vieja + "/a.json")
+    archivo(madre + "/config.plist")
+    _ = try Traspaso.moverRegistros(desde: vieja, hacia: nueva)
+    try esperar(!existe(vieja))
+    try esperar(existe(madre + "/config.plist"))
+}
+prueba("sin carpeta vieja no hace nada") {
+    let base = temporal + "scour-traspaso-\(UUID().uuidString)"
+    defer { try? fm.removeItem(atPath: base) }
+    let nueva = base + "/Scour/Registros"
+    try igual(try Traspaso.moverRegistros(desde: base + "/The Eliminator/Registros", hacia: nueva), 0)
+    try esperar(!existe(nueva))
+}
+prueba("el traspaso se puede repetir sin duplicar") {
+    let base = temporal + "scour-traspaso-\(UUID().uuidString)"
+    defer { try? fm.removeItem(atPath: base) }
+    let vieja = base + "/The Eliminator/Registros", nueva = base + "/Scour/Registros"
+    archivo(vieja + "/a.json")
+    _ = try Traspaso.moverRegistros(desde: vieja, hacia: nueva)
+    archivo(vieja + "/b.json")
+    try igual(try Traspaso.moverRegistros(desde: vieja, hacia: nueva), 1)
+    try igual(try fm.contentsOfDirectory(atPath: nueva).sorted(), ["a.json", "b.json"])
+}
+prueba("traspasarAnteriores usa el home que se le pasa") {
+    let base = temporal + "scour-traspaso-\(UUID().uuidString)"
+    defer { try? fm.removeItem(atPath: base) }
+    archivo(base + "/Library/Application Support/The Eliminator/Registros/a.json")
+    try igual(Traspaso.traspasarAnteriores(home: base), 1)
+    try esperar(existe(base + "/Library/Application Support/Scour/Registros/a.json"))
+    try esperar(!existe(base + "/Library/Application Support/The Eliminator"))
+}
+
 print("\n\(total - fallos) de \(total) pruebas pasaron")
 exit(fallos == 0 ? 0 : 1)
