@@ -4,11 +4,7 @@ import Foundation
 struct Bitacora {
     let carpeta: String
 
-    /// Solo para las fotos de diseño: una carpeta temporal en lugar de la bitácora real.
-    static var carpetaDePrueba: String? = nil
-
     static var porDefecto: Bitacora {
-        if let carpeta = carpetaDePrueba { return Bitacora(carpeta: carpeta) }
         return Bitacora(carpeta: NSHomeDirectory() + "/Library/Application Support/" + Marca.nombre + "/Registros")
     }
 
@@ -48,10 +44,16 @@ struct Bitacora {
         return ruta
     }
 
-    /// Ruta del ícono guardado con el registro, si existe.
+    /// Un nombre de ícono válido es simple: sin "/", sin "..", y termina en .png.
+    static func nombreIconoValido(_ nombre: String) -> Bool {
+        !nombre.isEmpty && !nombre.contains("/") && !nombre.contains("..") && nombre.hasSuffix(".png")
+    }
+
+    /// Ruta del ícono guardado junto al .json del registro (o en la carpeta de la bitácora si no tiene archivo), si existe.
     func rutaIcono(de informe: Informe) -> String? {
-        guard let nombre = informe.icono else { return nil }
-        let ruta = carpeta + "/" + nombre
+        guard let nombre = informe.icono, Bitacora.nombreIconoValido(nombre) else { return nil }
+        let donde = informe.archivo.map { ($0 as NSString).deletingLastPathComponent } ?? carpeta
+        let ruta = donde + "/" + nombre
         return Disco.existe(ruta) ? ruta : nil
     }
 

@@ -41,10 +41,15 @@ enum Traspaso {
         // Solo se quitan carpetas que quedaron vacías.
         func quitarSiVacia(_ ruta: String) -> Bool {
             guard let resto = try? fm.contentsOfDirectory(atPath: ruta), resto.isEmpty else { return false }
-            return (try? fm.removeItem(atPath: ruta)) != nil
+            return quitarCarpetaVacia(ruta)
         }
         if quitarSiVacia(vieja) { _ = quitarSiVacia((vieja as NSString).deletingLastPathComponent) }
         return movidos
+    }
+
+    /// Quita una carpeta solo si está vacía (rmdir): si justo recibió un archivo, falla y no borra nada.
+    static func quitarCarpetaVacia(_ ruta: String) -> Bool {
+        rmdir(ruta) == 0
     }
 
     /// Traspasa los registros de cada nombre anterior a la carpeta de registros de Scour.

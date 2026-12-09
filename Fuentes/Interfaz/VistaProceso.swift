@@ -248,6 +248,7 @@ struct VistaResultado: View {
         let nombre = informe.app.nombre
         let faltan = informe.noHechas.count + informe.sinIntentar.count
         let titulo = informe.limpio ? "\(nombre) ya no está en tu Mac."
+            : faltan == 0 ? "No se pudo terminar de eliminar \(nombre)."
             : "\(plural(faltan, "Quedó", "Quedaron")) \(faltan) \(plural(faltan, "cosa", "cosas")) de \(nombre)."
         let quitados = informe.elementosQuitados
         let bajada = informe.limpio

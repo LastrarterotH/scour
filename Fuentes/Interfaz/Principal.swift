@@ -144,12 +144,10 @@ enum Foto {
                                acciones: [Accion(tipo: "papelera", objetivo: seleccion.first?.ruta ?? "", bytes: 1_200_000)],
                                restantes: [], bytesLiberados: 1_200_000, duracion: 2.0)
         if let datos = IconoApp.png(ruta: rutaMuestra, lado: 128), (try? bitacora.guardar(conIcono, entorno: tienda.entorno, icono: datos)) != nil {
-            Bitacora.carpetaDePrueba = temporal
             tienda.historial = bitacora.listar()
             tienda.panel = .historial
             guardar(AnyView(VistaHistorial(abiertoAlInicio: tienda.historial.first?.id).environmentObject(tienda)),
                     NSSize(width: 900, height: alto), carpeta + "/9-historial-con-icono.png")
-            Bitacora.carpetaDePrueba = nil
         } else {
             print("no se pudo generar el ícono de muestra")
         }

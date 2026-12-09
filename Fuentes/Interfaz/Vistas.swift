@@ -294,7 +294,7 @@ struct VistaInicio: View {
                         Text("Elige una app.")
                             .font(Diseno.letra(44, .bold)).tracking(-1.98)
                             .foregroundStyle(Diseno.tinta)
-                        Text("Scour la analiza, encuentra todo lo que dejó en tu Mac y la quita sin dejar rastro.")
+                        Text("\(Marca.nombre) la analiza, encuentra todo lo que dejó en tu Mac y la quita sin dejar rastro.")
                             .font(Diseno.letra(16)).tracking(-0.16)
                             .foregroundStyle(Diseno.gris)
                             .lineSpacing(2.4)
@@ -342,6 +342,7 @@ struct Huella: View {
     let partes: [(Categoria, Int64)]
     /// Si se indica, la barra se mide contra ese total: lo que ya no está deja el espacio vacío.
     var total: Int64? = nil
+    @Environment(\.accessibilityReduceMotion) private var sinMovimiento
 
     var body: some View {
         GeometryReader { geo in
@@ -361,7 +362,7 @@ struct Huella: View {
         .frame(height: 10)
         .background(Diseno.suave)
         .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
-        .animation(.easeInOut(duration: 0.4), value: partes.map(\.1))
+        .animation(sinMovimiento ? nil : .easeInOut(duration: 0.4), value: partes.map(\.1))
     }
 }
 

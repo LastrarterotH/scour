@@ -1393,6 +1393,16 @@ do {
         try esperar(leidos.first?.icono == nil)
         try esperar(leidos.first.flatMap { Bitacora(carpeta: base).rutaIcono(de: $0) } == nil)
     }
+    prueba("quitarCarpetaVacia no borra una carpeta con un archivo") {
+        let base = temporal + "scour-rmdir-\(UUID().uuidString)"
+        defer { try? fm.removeItem(atPath: base) }
+        archivo(base + "/llena/dentro.txt", "x")
+        try fm.createDirectory(atPath: base + "/vacia", withIntermediateDirectories: true)
+        try esperar(!Traspaso.quitarCarpetaVacia(base + "/llena"))
+        try esperar(existe(base + "/llena/dentro.txt"))
+        try esperar(Traspaso.quitarCarpetaVacia(base + "/vacia"))
+        try esperar(!existe(base + "/vacia"))
+    }
     prueba("el registro guarda el ícono junto al json") {
         let base = temporal + "scour-icono-\(UUID().uuidString)"
         defer { try? fm.removeItem(atPath: base) }
@@ -1406,6 +1416,26 @@ do {
         let leido = b.listar().first
         try igual(leido?.icono, (png as NSString).lastPathComponent)
         try esperar(leido.flatMap { b.rutaIcono(de: $0) } != nil)
+    }
+    prueba("el ícono se busca junto al json y el nombre se valida") {
+        let base = temporal + "scour-iconoval-\(UUID().uuidString)"
+        defer { try? fm.removeItem(atPath: base) }
+        let otra = Bitacora(carpeta: base + "/otra")
+        let app = IdentidadApp(ruta: "/Applications/Fantasma.app", nombre: "Fantasma", bundleID: "com.acme.fantasma", version: "1.2")
+        var informe = Informe(id: "i3", fecha: Date(timeIntervalSince1970: 1_800_000_000), app: app, modo: .papelera,
+                              acciones: [], restantes: [], bytesLiberados: 0, duracion: 1)
+        _ = try otra.guardar(informe, entorno: e, icono: Data([1, 2, 3]))
+        let leido = otra.listar().first!
+        // Otra bitácora, con otra carpeta: igual lo encuentra porque mira junto al .json.
+        try esperar(Bitacora(carpeta: base + "/vacia").rutaIcono(de: leido) != nil)
+        try esperar(Bitacora.nombreIconoValido("2026 X.png"))
+        for malo in ["../x.png", "a/b.png", "x.jpg", "", "..png", "/etc/passwd.png"] {
+            try esperar(!Bitacora.nombreIconoValido(malo), malo)
+        }
+        archivo(base + "/secreto.png", "x")
+        informe.archivo = base + "/otra/x.json"
+        informe.icono = "../secreto.png"
+        try esperar(otra.rutaIcono(de: informe) == nil)
     }
     prueba("un registro sin ícono se lee igual y no tiene ruta de ícono") {
         let viejo = #"{"id":"v2","fecha":"2026-12-04T21:18:58Z","app":{"ruta":"/Applications/X.app","nombre":"X","nombres":["X"],"idsAnidados":[],"ayudantes":[]},"modo":"definitivo","acciones":[],"restantes":[],"bytesLiberados":5,"duracion":1}"#

@@ -99,6 +99,7 @@ final class Tienda: ObservableObject {
 
     func seleccionar(_ app: IdentidadApp) {
         guard fase != .desinstalando else { return }
+        if reintento?.app != app.ruta { reintento = nil }
         generacion += 1
         let g = generacion
         actual = app
@@ -194,7 +195,7 @@ final class Tienda: ObservableObject {
     private func aplicarReintento(de ruta: String) {
         guard let pendiente = reintento else { return }
         reintento = nil
-        guard pendiente.app == ruta else { return }
+        guard fase == .lista, panel == .apps, pendiente.app == ruta else { return }
         let ids = Set(rastros.filter { pendiente.rutas.contains($0.ruta) }.map(\.id))
         guard !ids.isEmpty else { return }
         marcados = ids

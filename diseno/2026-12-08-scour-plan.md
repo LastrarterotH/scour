@@ -359,10 +359,10 @@ func reintentarConContrasena()
 
 ### Tarea 11: instalar y traspaso real (con quien pidió la app, un paso por mensaje)
 
-- [ ] **Paso 1: correr `./probar.sh`.** Esperado: todo pasa. Revisar el estado de la carpeta vieja: `ls -a /Users/Shared | grep -i elimin` debe salir vacío (el 2026-12-08 estaba vacío) y `ls ~/Library/Application\ Support/The\ Eliminator/Registros | wc -l` debe dar 22 (11 registros).
+- [ ] **Paso 1: correr `./probar.sh`.** Esperado: todo pasa. **No correr `Scour --registros` antes de contar, porque hace el traspaso real.** Revisar el estado de la carpeta vieja: `ls -a /Users/Shared | grep -i elimin` debe salir vacío (el 2026-12-08 estaba vacío) y `ls ~/Library/Application\ Support/The\ Eliminator/Registros | wc -l` debe dar 22 (11 registros).
 - [ ] **Paso 2: correr `./build.sh`.** Esperado: "Instalada en /Applications/Scour.app", y `/Applications/The Eliminator.app` ya no existe.
 - [ ] **Paso 3: pedir a la persona que abra Scour y active "Acceso total al disco"** para Scour (y que quite la entrada vieja si quiere). Un solo paso por mensaje.
-- [ ] **Paso 4: comprobar el traspaso.** `ls ~/Library/Application\ Support/Scour/Registros | wc -l` debe dar 22, y la carpeta vieja ya no debe existir. El Historial de la app debe mostrar "11 apps eliminadas" con ícono neutro.
+- [ ] **Paso 4: comprobar el traspaso.** `ls ~/Library/Application\ Support/Scour/Registros | wc -l` debe dar 22. `The Eliminator/Registros` ya no existe; en `The Eliminator/` puede quedar solo `.DS_Store`, y eso está bien (el traspaso no borra nada a propósito). El Historial de la app debe mostrar "11 apps eliminadas" con ícono neutro.
 - [ ] **Paso 5: prueba en vivo.** Crear una app falsa "Fantasmilla Zzyx" en `~/Applications`, con un rastro en `~/Library/Application Support` y otro en `/Library/Application Support`. Ese último se crea con `osascript -e 'do shell script "…" with administrator privileges'`, y la persona escribe su contraseña. Después la persona la elimina en modo Papelera. Esperado: resultado limpio y la fila en el Historial con su ícono. Si hay algo que arreglar, se arregla con su prueba y se repite.
 
 ### Tarea 12: unir, renombrar y publicar
