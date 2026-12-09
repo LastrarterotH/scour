@@ -10,6 +10,20 @@ Al terminar hace una segunda búsqueda para confirmar que no quedó nada y guard
 
 **Borra archivos de verdad.** Se entrega tal cual, sin garantía. Empieza con una app chica y en modo Papelera.
 
+## Instalar y actualizar
+
+```
+git clone https://github.com/LastrarterotH/scour.git
+cd scour
+./build.sh         # compila e instala en /Applications
+```
+
+Necesita macOS 14 o posterior con Apple Silicon y las herramientas de línea de comandos de Apple (`xcode-select --install`). Al abrirla, dale "Acceso total al disco" a Scour en Privacidad y seguridad.
+
+**Para enterarte de versiones nuevas:** en GitHub, aprieta "Watch", elige "Custom" y marca "Releases". Te llega un correo con cada versión publicada y lo que cambió.
+
+**Para actualizar:** en la carpeta donde clonaste el código, corre `git pull` y `./build.sh`. Tus registros se conservan. Al reinstalar, macOS le quita a Scour el "Acceso total al disco": vuelve a activarlo. Si la tenías instalada como The Eliminator, sirve lo mismo: la app vieja se quita sola y tus registros pasan a Scour.
+
 ## Usarla
 
 1. Abre **Scour** (queda en `/Applications`). La pantalla de inicio dice "Elige una app."

@@ -492,12 +492,19 @@
           <li>Las herramientas de línea de comandos de Apple: <code>xcode-select --install</code>.</li>
           <li>Al abrirla, dale "Acceso total al disco" a Scour en Privacidad y seguridad. Sin eso macOS le esconde parte de los datos de otras apps.</li>
         </ul>
+        <ul class="requisitos">
+          <li><b>Versiones nuevas:</b> en GitHub aprieta "Watch", elige "Custom" y marca "Releases". Te llega un correo con cada versión y lo que cambió.</li>
+          <li><b>Actualizar:</b> en la carpeta del código corre <code>git pull</code>, después <code>./build.sh</code>. Tus registros se conservan. Al reinstalar, vuelve a activar el "Acceso total al disco".</li>
+        </ul>
         <p class="aviso">Borra archivos de verdad. Empieza con una app chica y en modo Papelera.</p>
       </div>
       <pre class="terminal"><span class="p">$</span> git clone https://github.com/LastrarterotH/scour.git
 <span class="p">$</span> cd scour
 <span class="p">$</span> ./probar.sh   <span class="c"># opcional: corre las 140 pruebas</span>
 <span class="p">$</span> ./build.sh    <span class="c"># compila e instala en /Applications</span>
+<span class="c"># para actualizar, en la misma carpeta:</span>
+<span class="p">$</span> git pull
+<span class="p">$</span> ./build.sh
 <span class="c"># también funciona desde la terminal, solo leyendo:</span>
 <span class="p">$</span> cd /Applications/Scour.app/Contents/MacOS
 <span class="p">$</span> ./Scour --analizar Fantasma</pre>
