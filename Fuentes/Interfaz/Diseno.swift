@@ -213,6 +213,7 @@ private struct BotonBase: View {
     var conFilo: Bool
     var relleno: CGFloat
     @Environment(\.isEnabled) private var activo
+    @State private var encima = false
 
     var body: some View {
         let forma = RoundedRectangle(cornerRadius: grande ? 8 : 7, style: .continuous)
@@ -221,10 +222,11 @@ private struct BotonBase: View {
             .foregroundStyle(activo ? texto : Diseno.gris2)
             .padding(.horizontal, relleno)
             .frame(height: grande ? 32 : 28)
-            .background(forma.fill(activo ? fondo : (conFilo ? Diseno.ventana : Diseno.linea)))
+            .background(forma.fill(activo ? (conFilo && encima ? Diseno.hover : fondo) : (conFilo ? Diseno.ventana : Diseno.linea)))
             .overlay(forma.strokeBorder(Diseno.linea, lineWidth: 1).opacity(conFilo ? 1 : 0))
-            .opacity(configuracion.isPressed ? 0.88 : 1)
+            .opacity(activo && (configuracion.isPressed || (encima && !conFilo)) ? 0.88 : 1)
             .contentShape(forma)
+            .onHover { encima = $0 }
     }
 }
 
