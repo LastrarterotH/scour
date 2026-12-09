@@ -12,87 +12,110 @@ struct VistaRastros: View {
         if let app = tienda.actual {
             let lista = tienda.fase == .lista && !app.esDeApple
             VStack(spacing: 0) {
+                barraSuperior(app, lista: lista)
                 ScrollView {
-                    VStack(alignment: .leading, spacing: 18) {
-                        if !tienda.accesoTotal { AvisoAcceso() }
-                        if lista {
-                            VisorFicha(app: app,
-                                       cifra: tienda.midiendo && tienda.bytesMarcados == 0 ? "…" : Formato.bytes(tienda.bytesMarcados),
-                                       bajoCifra: tienda.midiendo ? "midiendo…" : "marcado para quitar")
-                        } else {
-                            VisorFicha(app: app)
+                    VStack(alignment: .leading, spacing: 0) {
+                        if !tienda.accesoTotal { AvisoAcceso().padding(.bottom, 22) }
+                        CabeceraApp(app: app,
+                                    peso: lista ? (tienda.midiendo && tienda.bytesMarcados == 0 ? "…" : Formato.bytes(tienda.bytesMarcados)) : nil,
+                                    bajoPeso: lista ? (tienda.midiendo ? "midiendo…" : "marcado para quitar") : nil)
+                        if let ficha = tienda.ficha {
+                            AnalisisApp(ficha: ficha).padding(.top, 20)
                         }
                         if app.esDeApple {
-                            notaApple
+                            notaApple.padding(.top, 26)
                         } else if !lista {
                             HStack(spacing: 10) {
                                 ProgressView().controlSize(.small)
                                 Text("Buscando todo lo que dejó \(app.nombre)…")
-                                    .font(.system(size: 14)).foregroundStyle(Tema.tintaSuave)
+                                    .font(Diseno.letra(13)).foregroundStyle(Diseno.gris)
                             }
-                            .padding(.top, 4)
+                            .padding(.top, 26)
                         } else {
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 0) {
                                 Huella(partes: bytesPorCategoria(tienda.seleccion))
-                                LeyendaHuella(partes: bytesPorCategoria(tienda.seleccion))
+                                LeyendaHuella(partes: bytesPorCategoria(tienda.seleccion)).padding(.top, 9)
                             }
+                            .padding(.top, 22)
                             ForEach(Categoria.allCases, id: \.self) { categoria in
                                 let items = propios.filter { $0.categoria == categoria }
                                 if !items.isEmpty {
-                                    SeccionRastros(titulo: categoria.titulo, color: Tema.color(categoria), nota: nil, items: items)
+                                    SeccionRastros(titulo: categoria.titulo, color: Diseno.tono(categoria), nota: nil, items: items)
                                 }
                             }
                             if !dudosos.isEmpty {
-                                SeccionRastros(titulo: "Para revisar", color: Tema.aviso,
+                                SeccionRastros(titulo: "Para revisar", color: Diseno.tonoRevisar,
                                                nota: "No es seguro que sean de esta app. Márcalos solo si los reconoces.",
                                                items: dudosos)
                             }
                             if !compartidos.isEmpty {
-                                SeccionRastros(titulo: "Compartido con otras apps", color: Tema.tintaSuave,
+                                SeccionRastros(titulo: "Compartido con otras apps", color: Diseno.tonoCompartido,
                                                nota: "Los usa el mismo fabricante para varias apps. Si los quitas, las otras pueden fallar.",
                                                items: compartidos, plegadaAlInicio: true)
                             }
                         }
                     }
-                    .padding(.horizontal, 28).padding(.vertical, 22)
+                    .padding(.horizontal, 28).padding(.top, 24).padding(.bottom, 28)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 }
-                if lista {
-                    Rectangle().fill(Tema.trazo).frame(height: 1)
-                    barraDeAccion(app)
-                }
+                if lista { barraDeAccion }
             }
         }
     }
 
-    private func barraDeAccion(_ app: IdentidadApp) -> some View {
-        HStack(spacing: 14) {
+    /// Nombre de la app y, en gris, la carpeta que la contiene; a la derecha, buscar en la web y volver a buscar.
+    private func barraSuperior(_ app: IdentidadApp, lista: Bool) -> some View {
+        BarraSuperior(titulo: app.nombre, dato: tienda.entorno.abreviar((app.ruta as NSString).deletingLastPathComponent)) {
+            if tienda.ficha != nil {
+                Button { tienda.buscarEnLaWeb() } label: {
+                    HStack(spacing: 6) { Icono(glifo: .globo, tamano: 14); Text("Buscar en la web") }
+                }
+                .buttonStyle(BotonComun())
+                .help("Abre una búsqueda con el nombre de la app y de su creador")
+            }
+            if lista {
+                Button { tienda.volverABuscar() } label: {
+                    HStack(spacing: 6) { Icono(glifo: .recargar, tamano: 14); Text("Volver a buscar") }
+                }
+                .buttonStyle(BotonComun())
+            }
+        }
+    }
+
+    private var barraDeAccion: some View {
+        BarraInferior {
             VStack(alignment: .leading, spacing: 2) {
                 Text(tienda.marcados.count == 1 ? "1 elemento marcado" : "\(tienda.marcados.count) elementos marcados")
-                    .font(Tema.rotulo(11.5)).textCase(.uppercase).tracking(1).foregroundStyle(Tema.tinta)
+                    .font(Diseno.letra(13, .semibold)).foregroundStyle(Diseno.tinta)
                 if tienda.pideContrasena {
-                    Label("Pedirá tu contraseña de administrador una sola vez", systemImage: "lock")
-                        .font(Tema.menor).foregroundStyle(Tema.tintaSuave)
+                    HStack(spacing: 5) {
+                        Icono(glifo: .candado, tamano: 12)
+                        Text("Pedirá tu contraseña de administrador una sola vez")
+                    }
+                    .font(Diseno.letra(12)).foregroundStyle(Diseno.gris)
                 }
             }
-            Spacer()
-            Button("Volver a buscar") { tienda.volverABuscar() }
-                .buttonStyle(BotonContorno())
-            Button("Eliminar…") { tienda.pidiendoConfirmacion = true }
-                .buttonStyle(BotonLleno())
-                .disabled(tienda.marcados.isEmpty)
-                .keyboardShortcut(.defaultAction)
+            Spacer(minLength: 0)
+            Button { tienda.pidiendoConfirmacion = true } label: {
+                HStack(spacing: 6) {
+                    Text("Eliminar…")
+                    Text("↩").font(Diseno.letra(11.5)).opacity(0.6)
+                }
+            }
+            .buttonStyle(BotonEliminar(grande: true))
+            .disabled(tienda.marcados.isEmpty)
+            .keyboardShortcut(.defaultAction)
         }
-        .padding(.horizontal, 28).padding(.vertical, 14)
-        .background(Tema.panel)
     }
 
     private var notaApple: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 4) {
             Text("\(Marca.nombre) no elimina las apps de Apple.")
-                .font(.system(size: 15, weight: .semibold)).foregroundStyle(Tema.tinta)
+                .font(Diseno.letra(15, .semibold)).foregroundStyle(Diseno.tinta)
             Text("Varias son parte de macOS y el sistema las protege. Las que sí se pueden quitar (como Pages o GarageBand) se eliminan desde el Finder o Launchpad.")
-                .font(Tema.cuerpo).foregroundStyle(Tema.tintaSuave)
+                .font(Diseno.letra(13)).foregroundStyle(Diseno.gris)
+                .lineSpacing(3)
+                .fixedSize(horizontal: false, vertical: true)
                 .frame(maxWidth: 520, alignment: .leading)
         }
     }
@@ -116,53 +139,55 @@ struct SeccionRastros: View {
     private var marcadosAqui: Int { items.filter { tienda.marcados.contains($0.id) }.count }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 8) {
                 Button {
                     plegada = !estaPlegada
                 } label: {
                     HStack(spacing: 8) {
-                        Image(systemName: estaPlegada ? "chevron.right" : "chevron.down")
-                            .font(.system(size: 10, weight: .semibold)).foregroundStyle(Tema.tintaSuave).frame(width: 10)
-                        Rectangle().fill(color).frame(width: 4, height: 14)
-                        Rotulo(texto: titulo, tamano: 12)
+                        Icono(glifo: estaPlegada ? .chevDer : .chev, tamano: 12).foregroundStyle(Diseno.gris)
+                        RoundedRectangle(cornerRadius: 2).fill(color).frame(width: 3, height: 14)
+                        Text(titulo).font(Diseno.letra(13, .semibold)).tracking(-0.065).foregroundStyle(Diseno.tinta)
                         Text("\(marcadosAqui) de \(items.count)")
-                            .font(Tema.menor.monospacedDigit()).foregroundStyle(Tema.tintaSuave)
+                            .font(Diseno.letra(12).monospacedDigit()).foregroundStyle(Diseno.gris)
                     }
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                Spacer()
+                Spacer(minLength: 0)
                 Text(Formato.bytes(Rastro.bytesTotales(de: items)))
-                    .font(Tema.menor.monospacedDigit()).foregroundStyle(Tema.tintaSuave)
+                    .font(Diseno.letra(12).monospacedDigit()).foregroundStyle(Diseno.gris)
                 Button(marcadosAqui == items.count ? "Desmarcar todo" : "Marcar todo") {
                     tienda.marcar(items, marcadosAqui != items.count)
                 }
-                .buttonStyle(BotonTexto())
+                .buttonStyle(Enlace())
+                .padding(.leading, 0)
             }
+            .frame(height: 24)
+            .padding(.bottom, 6)
             if let nota, !estaPlegada {
-                Text(nota).font(Tema.menor).foregroundStyle(Tema.tintaSuave).padding(.leading, 30)
+                Text(nota).font(Diseno.letra(12)).foregroundStyle(Diseno.gris)
+                    .padding(.leading, 31).padding(.top, -2).padding(.bottom, 8)
             }
             if !estaPlegada {
                 VStack(spacing: 0) {
                     let visibles = completa ? items : Array(items.prefix(tope))
                     ForEach(visibles) { r in
+                        if r.id != visibles.first?.id { Rectangle().fill(Diseno.linea).frame(height: 1) }
                         FilaRastro(rastro: r, marcado: tienda.marcados.contains(r.id))
-                        if r.id != visibles.last?.id {
-                            Rectangle().fill(Tema.trazo.opacity(0.6)).frame(height: 1).padding(.leading, 38)
-                        }
                     }
                     if items.count > tope {
-                        Rectangle().fill(Tema.trazo.opacity(0.6)).frame(height: 1)
+                        Rectangle().fill(Diseno.linea).frame(height: 1)
                         Button(completa ? "Mostrar menos" : "Mostrar los otros \(items.count - tope)") { completa.toggle() }
-                            .buttonStyle(BotonTexto())
-                            .padding(.vertical, 8)
+                            .buttonStyle(Enlace())
+                            .padding(.vertical, 9).padding(.leading, 12)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                 }
-                .background(Biselado(corte: 9).fill(Tema.tarjeta))
-                .overlay(Biselado(corte: 9).strokeBorder(Tema.trazo))
+                .modifier(Caja())
             }
         }
+        .padding(.top, 20)
     }
 }
 
@@ -180,56 +205,56 @@ struct FilaRastro: View {
         }
     }
 
-    private var icono: String {
+    private var glifo: Glifo {
         switch rastro.clase {
-        case .dock: return "dock.rectangle"
-        case .llavero: return "key"
+        case .dock: return .dock
+        case .llavero: return .llave
         case .archivo:
-            if rastro.etiquetaLaunchd != nil { return "bolt" }
-            return Disco.esCarpeta(rastro.ruta) ? "folder" : "doc"
+            if rastro.etiquetaLaunchd != nil { return .rayo }
+            return Disco.esCarpeta(rastro.ruta) ? .carpeta : .documento
         }
     }
 
     var body: some View {
         HStack(alignment: .center, spacing: 10) {
-            Toggle("", isOn: Binding(get: { marcado }, set: { _ in tienda.alternar(rastro) }))
-                .toggleStyle(CasillaRoja())
-                .labelsHidden()
+            Toggle(isOn: Binding(get: { marcado }, set: { _ in tienda.alternar(rastro) })) { EmptyView() }
+                .toggleStyle(Casilla())
+                .padding(.trailing, -8)
             if rastro.clase == .archivo, rastro.ruta.hasSuffix(".app") {
-                IconoApp(ruta: rastro.ruta, lado: 18).frame(width: 16)
+                IconoApp(ruta: rastro.ruta, lado: 18).frame(width: 15)
             } else {
-                Image(systemName: icono).font(.system(size: 12)).foregroundStyle(Tema.tintaSuave).frame(width: 16)
+                Icono(glifo: glifo, tamano: 15, trazo: 1.5).foregroundStyle(Diseno.gris).frame(width: 15)
             }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 1) {
                 Text(titulo)
-                    .font(Tema.cuerpo).foregroundStyle(Tema.tinta)
+                    .font(Diseno.letra(13)).foregroundStyle(Diseno.tinta)
                     .lineLimit(1).truncationMode(.middle)
                     .help(rastro.clase == .archivo ? rastro.ruta : titulo)
                 Text(rastro.motivo)
-                    .font(Tema.menor).foregroundStyle(Tema.tintaSuave)
+                    .font(Diseno.letra(11.5)).foregroundStyle(Diseno.gris)
                     .lineLimit(2)
             }
             Spacer(minLength: 8)
             if rastro.requiereAdmin {
-                Image(systemName: "lock.fill").font(.system(size: 10)).foregroundStyle(Tema.tintaSuave)
+                Icono(glifo: .candado, tamano: 12).foregroundStyle(Diseno.gris2)
                     .help("Necesita contraseña de administrador")
             }
             if rastro.clase == .archivo {
                 Button {
                     tienda.mostrarEnFinder(rastro.ruta)
                 } label: {
-                    Image(systemName: "magnifyingglass").font(.system(size: 11))
+                    Icono(glifo: .lupa, tamano: 14)
                 }
                 .buttonStyle(.plain)
-                .foregroundStyle(Tema.tintaSuave)
+                .foregroundStyle(Diseno.gris)
                 .opacity(encima ? 1 : 0)
                 .help("Mostrar en el Finder")
                 Text(rastro.bytes > 0 ? Formato.bytes(rastro.bytes) : (tienda.midiendo ? "…" : "0 KB"))
-                    .font(Tema.menor.monospacedDigit()).foregroundStyle(Tema.tintaSuave)
-                    .frame(width: 74, alignment: .trailing)
+                    .font(Diseno.letra(12).monospacedDigit()).foregroundStyle(Diseno.gris)
+                    .frame(width: 70, alignment: .trailing)
             }
         }
-        .padding(.horizontal, 12).padding(.vertical, 7)
+        .padding(.horizontal, 12).padding(.vertical, 8)
         .contentShape(Rectangle())
         .onHover { encima = $0 }
     }
@@ -244,13 +269,14 @@ struct HojaConfirmacion: View {
     var body: some View {
         let app = tienda.actual
         let cuantos = tienda.marcados.count
-        VStack(alignment: .leading, spacing: 16) {
+        VStack(alignment: .leading, spacing: 0) {
             HStack(spacing: 12) {
                 if let app { IconoApp(ruta: app.ruta, lado: 44) }
                 VStack(alignment: .leading, spacing: 2) {
-                    Text("Eliminar \(app?.nombre ?? "la app")").font(Tema.titular(24)).textCase(.uppercase).foregroundStyle(Tema.cromo)
+                    Text("¿Eliminar \(app?.nombre ?? "la app")?")
+                        .font(Diseno.letra(20, .bold)).tracking(-0.6).foregroundStyle(Diseno.tinta)
                     Text("Se \(cuantos == 1 ? "quitará 1 elemento" : "quitarán \(cuantos) elementos") (\(Formato.bytes(tienda.bytesMarcados))).")
-                        .font(Tema.cuerpo).foregroundStyle(Tema.tintaSuave)
+                        .font(Diseno.letra(13)).foregroundStyle(Diseno.gris)
                 }
             }
             VStack(spacing: 8) {
@@ -259,30 +285,37 @@ struct HojaConfirmacion: View {
                 OpcionModo(titulo: "Borrar definitivamente", detalle: "Libera el espacio ahora. No se puede deshacer.",
                            elegida: modo == .definitivo) { modo = .definitivo }
             }
-            VStack(alignment: .leading, spacing: 4) {
-                if tienda.appAbierta {
-                    Label("La app está abierta: se cerrará antes de quitarla.", systemImage: "xmark.app")
-                }
-                if tienda.pideContrasena {
-                    Label("macOS pedirá tu contraseña de administrador una vez.", systemImage: "lock")
-                }
+            .padding(.top, 18)
+            VStack(alignment: .leading, spacing: 6) {
+                if tienda.appAbierta { nota(.cerrarApp, "La app está abierta: se cerrará antes de quitarla.") }
+                if tienda.pideContrasena { nota(.candado, "macOS pedirá tu contraseña de administrador una vez.") }
                 if tienda.seleccion.contains(where: { $0.clase == .llavero }) {
-                    Label("Las llaves del llavero se eliminan directamente, sin pasar por la Papelera.", systemImage: "key")
+                    nota(.llave, "Las llaves del llavero se eliminan directamente, sin pasar por la Papelera.")
                 }
             }
-            .font(Tema.menor).foregroundStyle(Tema.tintaSuave)
-            HStack {
-                Spacer()
+            .padding(.top, 14)
+            HStack(spacing: 8) {
+                Spacer(minLength: 0)
                 Button("Cancelar") { tienda.pidiendoConfirmacion = false }
-                    .buttonStyle(BotonContorno())
+                    .buttonStyle(BotonComun(grande: true))
                     .keyboardShortcut(.cancelAction)
                 Button("Eliminar") { tienda.desinstalar(modo: modo) }
-                    .buttonStyle(BotonLleno())
+                    .buttonStyle(BotonEliminar(grande: true))
             }
+            .padding(.top, 20)
         }
         .padding(22)
-        .frame(width: 460)
-        .background(Tema.panel)
+        .frame(width: 468)
+        .background(Diseno.ventana)
+        .foregroundStyle(Diseno.tinta)
+    }
+
+    private func nota(_ glifo: Glifo, _ texto: String) -> some View {
+        HStack(spacing: 8) {
+            Icono(glifo: glifo, tamano: 13, trazo: 1.5)
+            Text(texto).fixedSize(horizontal: false, vertical: true)
+        }
+        .font(Diseno.letra(12)).foregroundStyle(Diseno.gris)
     }
 }
 
@@ -294,20 +327,19 @@ struct OpcionModo: View {
 
     var body: some View {
         Button(action: accion) {
-            HStack(alignment: .top, spacing: 10) {
-                Image(systemName: elegida ? "largecircle.fill.circle" : "circle")
-                    .font(.system(size: 15))
-                    .foregroundStyle(elegida ? Tema.carmin : Tema.tintaSuave)
+            HStack(alignment: .top, spacing: 11) {
+                Radio(elegido: elegida).padding(.top, 1)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(titulo).font(.system(size: 13, weight: .semibold)).foregroundStyle(Tema.tinta)
-                    Text(detalle).font(Tema.menor).foregroundStyle(Tema.tintaSuave)
+                    Text(titulo).font(Diseno.letra(13, .semibold)).foregroundStyle(Diseno.tinta)
+                    Text(detalle).font(Diseno.letra(12)).foregroundStyle(Diseno.gris)
+                        .lineSpacing(2.4)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 0)
             }
-            .padding(11)
-            .background(Biselado(corte: 9).fill(Tema.tarjeta))
-            .overlay(Biselado(corte: 9).strokeBorder(elegida ? Tema.carmin : Tema.trazo, lineWidth: elegida ? 1.5 : 1))
+            .padding(.horizontal, 13).padding(.vertical, 12)
+            .overlay(RoundedRectangle(cornerRadius: 9, style: .continuous)
+                .strokeBorder(elegida ? Diseno.tinta : Diseno.linea, lineWidth: elegida ? 1.5 : 1))
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)

@@ -103,7 +103,7 @@ struct VistaProgreso: View {
                 Text("\(Int(tienda.progreso * 100)) %").font(Tema.cifra(24)).foregroundStyle(Tema.carmin)
             }
             VStack(alignment: .leading, spacing: 8) {
-                Huella(partes: bytesPorCategoria(pendientes), altura: 20,
+                Huella(partes: bytesPorCategoria(pendientes),
                        total: Rastro.bytesTotales(de: tienda.enDesinstalacion))
                 Text("La huella se vacía a medida que se quita cada parte.")
                     .font(Tema.menor).foregroundStyle(Tema.tintaSuave)

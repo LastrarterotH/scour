@@ -64,8 +64,8 @@ enum Foto {
             tienda.seleccionar(elegida.identidad)
             esperar(40) { tienda.fase == .lista && !tienda.midiendo && tienda.ficha != nil }
             guardar(tienda, carpeta + "/2-rastros\(sufijo).png", oscuro)
-            guardar(AnyView(HojaConfirmacion().environmentObject(tienda).environment(\.colorScheme, .dark)),
-                    NSSize(width: 460, height: 380), carpeta + "/7-confirmacion.png")
+            guardar(AnyView(HojaConfirmacion().environmentObject(tienda).environment(\.colorScheme, .light)),
+                    NSSize(width: 468, height: 360), carpeta + "/7-confirmacion.png")
 
             // Pantallas de progreso y resultado con datos de muestra (no se borra nada).
             let seleccion = tienda.seleccion

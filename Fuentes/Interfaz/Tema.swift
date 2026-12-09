@@ -103,51 +103,6 @@ struct Mira: Shape {
     }
 }
 
-/// Retícula de puntería: aros partidos que giran despacio alrededor de una cruz.
-struct Reticula: View {
-    var lado: CGFloat = 180
-    @State private var giro = false
-    @Environment(\.accessibilityReduceMotion) private var sinMovimiento
-
-    var body: some View {
-        ZStack {
-            // Aro exterior, partido en cuatro, que gira.
-            ZStack {
-                ForEach(0..<4, id: \.self) { i in
-                    Circle().trim(from: CGFloat(i) * 0.25 + 0.03, to: CGFloat(i) * 0.25 + 0.22)
-                        .stroke(Tema.carmin.opacity(0.9), style: StrokeStyle(lineWidth: 2, lineCap: .round))
-                }
-            }
-            .rotationEffect(.degrees(giro ? 360 : 0))
-            // Aro medio, fino, que gira al revés.
-            ZStack {
-                ForEach(0..<3, id: \.self) { i in
-                    Circle().trim(from: CGFloat(i) / 3 + 0.02, to: CGFloat(i) / 3 + 0.27)
-                        .stroke(Tema.carmin.opacity(0.45), lineWidth: 1)
-                }
-            }
-            .padding(lado * 0.14)
-            .rotationEffect(.degrees(giro ? -360 : 0))
-            // Cruz con el centro despejado.
-            Path { p in
-                let m = lado / 2
-                for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
-                    p.move(to: CGPoint(x: m + dx * lado * 0.1, y: m + dy * lado * 0.1))
-                    p.addLine(to: CGPoint(x: m + dx * lado * 0.58, y: m + dy * lado * 0.58))
-                }
-            }
-            .stroke(Tema.carmin.opacity(0.7), lineWidth: 1.5)
-            OjoRojo(lado: lado * 0.085)
-        }
-        .frame(width: lado, height: lado)
-        .shadow(color: Tema.carmin.opacity(0.45), radius: 10)
-        .onAppear {
-            guard !sinMovimiento else { return }
-            withAnimation(.linear(duration: 40).repeatForever(autoreverses: false)) { giro = true }
-        }
-    }
-}
-
 /// Texto de botón: mayúsculas de consola.
 private struct LetraDeBoton: ViewModifier {
     func body(content: Content) -> some View {

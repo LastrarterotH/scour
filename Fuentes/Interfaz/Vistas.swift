@@ -19,7 +19,7 @@ struct VistaPrincipal: View {
         .foregroundStyle(Diseno.tinta)
         .environment(\.colorScheme, vieja ? .dark : .light)
         .sheet(isPresented: $tienda.pidiendoConfirmacion) {
-            HojaConfirmacion().environmentObject(tienda).environment(\.colorScheme, .dark)
+            HojaConfirmacion().environmentObject(tienda).environment(\.colorScheme, .light)
         }
         .dropDestination(for: URL.self) { urls, _ in
             guard let app = urls.first(where: { $0.isFileURL && $0.pathExtension.lowercased() == "app" }) else { return false }
@@ -32,7 +32,7 @@ struct VistaPrincipal: View {
     }
 
     /// Las pantallas que aún no se rehacen siguen con el tema oscuro hasta sus tareas.
-    private var vieja: Bool { tienda.panel == .historial || tienda.fase != .inicio }
+    private var vieja: Bool { tienda.panel == .historial || tienda.fase == .desinstalando || tienda.fase == .terminado }
 
     @ViewBuilder private var contenido: some View {
         if tienda.panel == .historial {
@@ -340,10 +340,9 @@ struct VistaInicio: View {
 
 // MARK: - La huella
 
-/// Barra que muestra de qué está hecha la huella de la app: un tramo de color por categoría.
+/// Barra de colores (.barra-h): 10 pt de alto, esquinas de 5, un tramo por categoría separados por 2 pt.
 struct Huella: View {
     let partes: [(Categoria, Int64)]
-    var altura: CGFloat = 16
     /// Si se indica, la barra se mide contra ese total: lo que ya no está deja el espacio vacío.
     var total: Int64? = nil
 
@@ -351,36 +350,68 @@ struct Huella: View {
         GeometryReader { geo in
             let total = max(1, total ?? partes.reduce(Int64(0)) { $0 + $1.1 })
             let huecos = CGFloat(max(0, partes.count - 1)) * 2
-            let minimo: CGFloat = 5
+            let minimo: CGFloat = 3
             let disponible = max(0, geo.size.width - huecos - minimo * CGFloat(partes.count))
             HStack(spacing: 2) {
                 ForEach(partes, id: \.0) { categoria, bytes in
                     Rectangle()
-                        .fill(Tema.color(categoria))
+                        .fill(Diseno.tono(categoria))
                         .frame(width: minimo + disponible * min(1, CGFloat(bytes) / CGFloat(total)))
                 }
                 Spacer(minLength: 0)
             }
         }
-        .frame(height: altura)
-        .background(Rectangle().fill(Tema.trazo.opacity(0.55)))
-        .clipShape(Biselado(corte: 5))
-        .animation(.easeInOut(duration: 0.35), value: partes.map(\.1))
+        .frame(height: 10)
+        .background(Diseno.suave)
+        .clipShape(RoundedRectangle(cornerRadius: 5, style: .continuous))
+        .animation(.easeInOut(duration: 0.4), value: partes.map(\.1))
     }
 }
 
+/// Distribución en renglones que se envuelven (display:flex; flex-wrap).
+private struct Envuelto: Layout {
+    var horizontal: CGFloat
+    var vertical: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        colocar(proposal.width ?? .infinity, subviews).tamano
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let (_, puntos) = colocar(bounds.width, subviews)
+        for (i, p) in puntos.enumerated() {
+            subviews[i].place(at: CGPoint(x: bounds.minX + p.x, y: bounds.minY + p.y), proposal: .unspecified)
+        }
+    }
+
+    private func colocar(_ ancho: CGFloat, _ subviews: Subviews) -> (tamano: CGSize, puntos: [CGPoint]) {
+        var puntos: [CGPoint] = []
+        var x: CGFloat = 0, y: CGFloat = 0, alto: CGFloat = 0, maxX: CGFloat = 0
+        for sub in subviews {
+            let t = sub.sizeThatFits(.unspecified)
+            if x > 0, x + t.width > ancho { x = 0; y += alto + vertical; alto = 0 }
+            puntos.append(CGPoint(x: x, y: y))
+            x += t.width + horizontal; maxX = max(maxX, x - horizontal); alto = max(alto, t.height)
+        }
+        return (CGSize(width: maxX, height: y + alto), puntos)
+    }
+}
+
+/// Leyenda de la barra (.leyenda): punto de 8 pt, nombre en gris y peso en tinta.
 struct LeyendaHuella: View {
     let partes: [(Categoria, Int64)]
 
     var body: some View {
-        LazyVGrid(columns: [GridItem(.adaptive(minimum: 190), spacing: 14, alignment: .leading)], alignment: .leading, spacing: 5) {
+        Envuelto(horizontal: 18, vertical: 6) {
             ForEach(partes, id: \.0) { categoria, bytes in
                 HStack(spacing: 6) {
-                    Circle().fill(Tema.color(categoria)).frame(width: 8, height: 8)
-                    Text(categoria.titulo).font(Tema.menor).foregroundStyle(Tema.tintaSuave).lineLimit(1)
-                    Text(Formato.bytes(bytes)).font(Tema.menor.monospacedDigit()).foregroundStyle(Tema.tinta)
+                    Circle().fill(Diseno.tono(categoria)).frame(width: 8, height: 8)
+                    Text(categoria.titulo).foregroundStyle(Diseno.gris).lineLimit(1)
+                    Text(Formato.bytes(bytes)).font(Diseno.letra(12, .medium).monospacedDigit()).foregroundStyle(Diseno.tinta)
                 }
+                .font(Diseno.letra(12))
             }
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
     }
 }
