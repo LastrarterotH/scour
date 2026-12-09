@@ -82,7 +82,7 @@ struct Guardia {
             p.insert(e.sis("/Library/" + n))
         }
         for lugar in Lugares.todos(e) { p.insert(lugar.ruta) }
-        p.insert(e.lib("Application Support/" + Marca.nombre))
+        for n in [Marca.nombre] + Marca.nombresAnteriores { p.insert(e.lib("Application Support/" + n)) }
         protegidas = p
 
         prohibidas = ["/System", "/bin", "/sbin", "/dev", "/Volumes", "/cores", "/Network", "/private/etc", "/etc"].map { e.sis($0) }

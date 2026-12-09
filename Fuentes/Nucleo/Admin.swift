@@ -30,7 +30,7 @@ enum GuionAdmin {
         let codificador = JSONEncoder()
         codificador.outputFormatting = [.withoutEscapingSlashes]
         let json = (try? codificador.encode(lote)).flatMap { String(data: $0, encoding: .utf8) } ?? "{}"
-        let molde = comillas(carpetaSegura + "/.the-eliminator.XXXXXXXX")
+        let molde = comillas(carpetaSegura + "/." + Marca.prefijoInterno + ".XXXXXXXX")
         let aviso = comillas("El programa cambió desde que se abrió la app: no se ejecuta como administrador.")
         let programa = comillas(ejecutable)
         return "d=$(/usr/bin/mktemp -d \(molde)) || exit 71; "

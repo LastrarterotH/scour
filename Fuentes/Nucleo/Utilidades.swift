@@ -20,7 +20,7 @@ enum Proceso {
             return Resultado(salida: "No se pudo ejecutar \(ruta): \(error.localizedDescription)", codigo: 127)
         }
         var datos = Data()
-        let lector = DispatchQueue(label: "theeliminator.proceso")
+        let lector = DispatchQueue(label: Marca.prefijoInterno + ".proceso")
         let listo = DispatchSemaphore(value: 0)
         lector.async {
             datos = tubo.fileHandleForReading.readDataToEndOfFile()

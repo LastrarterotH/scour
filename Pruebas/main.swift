@@ -296,12 +296,12 @@ prueba("pone comillas seguras a rutas con espacios y apóstrofos") {
     try igual(GuionAdmin.comillas("/Library/L'App"), "'/Library/L'\\''App'")
 }
 prueba("borra y mueve de verdad y reporta cada resultado") {
-    let base = temporal + "eliminator-adm-\(UUID().uuidString)"
+    let base = temporal + "scour-adm-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     let e = Entorno.dePrueba(base: base)
     archivo(e.lib("Caches/uno con espacio.txt"))
     archivo(e.lib("Caches/carpeta/adentro/d'os.txt"))
-    let entrega = e.sis("/Users/Shared/.the-eliminator-prueba")
+    let entrega = e.sis(Marca.prefijoEntrega + "prueba")
     carpeta(entrega + "/0")
     let ops: [OperacionAdmin] = [
         .borrar(e.lib("Caches/uno con espacio.txt"), comoApp: false),
@@ -318,7 +318,7 @@ prueba("borra y mueve de verdad y reporta cada resultado") {
     try igual(res.count, 3)
 }
 prueba("un fallo se reporta con su mensaje y no detiene el resto") {
-    let base = temporal + "eliminator-adm-\(UUID().uuidString)"
+    let base = temporal + "scour-adm-\(UUID().uuidString)"
     defer { _ = Proceso.correr("/bin/chmod", ["-R", "u+w", base]); try? fm.removeItem(atPath: base) }
     let e = Entorno.dePrueba(base: base)
     archivo(e.lib("Caches/cerrada/fijo.txt"))
@@ -332,7 +332,7 @@ prueba("un fallo se reporta con su mensaje y no detiene el resto") {
     try esperar(!existe(e.lib("Caches/libre.txt")))
 }
 prueba("el pedido sobrevive el paso por AppleScript, con comillas y barras en los nombres") {
-    let base = temporal + "eliminator-as-\(UUID().uuidString)"
+    let base = temporal + "scour-as-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     let e = Entorno.dePrueba(base: base)
     archivo(e.lib("Caches/con \"comillas\" y 'apóstrofo'.txt"))
@@ -353,7 +353,7 @@ prueba("el pedido sobrevive el paso por AppleScript, con comillas y barras en lo
     try esperar(Disco.hijos(base + "/segura").isEmpty, "no limpió la copia: \(Disco.hijos(base + "/segura"))")
 }
 prueba("si el programa cambió desde que se abrió la app, el administrador no lo ejecuta") {
-    let base = temporal + "eliminator-cam-\(UUID().uuidString)"
+    let base = temporal + "scour-cam-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     let e = Entorno.dePrueba(base: base)
     archivo(e.lib("Caches/sigue-aqui.txt"))
@@ -368,16 +368,16 @@ prueba("si el programa cambió desde que se abrió la app, el administrador no l
     try esperar(Disco.hijos(base + "/segura").isEmpty, "no limpió la copia")
 }
 prueba("el pedido de contraseña es AppleScript válido (se compila, no se ejecuta)") {
-    let base = temporal + "eliminator-osa-\(UUID().uuidString)"
+    let base = temporal + "scour-osa-\(UUID().uuidString)"
     carpeta(base)
     defer { try? fm.removeItem(atPath: base) }
     let e = Entorno(home: "/Users/x", raiz: "", usuario: "x", uid: 501, gid: 20, esReal: false, carpetasVolatiles: [])
     let ops: [OperacionAdmin] = [.descargar("com.x.y"), .matar(123, dentroDe: "/Applications/X.app"),
                                  .borrar("/Library/LaunchDaemons/com.x \"y\" 'z'.plist", comoApp: false),
-                                 .mover("/Library/a", aCarpeta: "/Users/Shared/.the-eliminator-abc/0", comoApp: false)]
-    let orden = GuionAdmin.orden(lote(e, ops), ejecutable: "/Applications/The Eliminator.app/Contents/MacOS/The Eliminator",
+                                 .mover("/Library/a", aCarpeta: Marca.prefijoEntrega + "abc/0", comoApp: false)]
+    let orden = GuionAdmin.orden(lote(e, ops), ejecutable: "/Applications/Scour.app/Contents/MacOS/Scour",
                                  cdhash: String(repeating: "a", count: 40))
-    let script = GuionAdmin.appleScript(guion: orden, mensaje: "The Eliminator necesita \"permiso\" de administrador.")
+    let script = GuionAdmin.appleScript(guion: orden, mensaje: "Scour necesita \"permiso\" de administrador.")
     let r = Proceso.correr("/usr/bin/osacompile", ["-e", script, "-o", base + "/pedido.scpt"])
     try esperar(r.codigo == 0, r.salida)
 }
@@ -388,7 +388,7 @@ prueba("el AppleScript escapa comillas y barras") {
 }
 prueba("el lote viaja completo de ida y vuelta") {
     let e = Entorno(home: "/Users/x", raiz: "", usuario: "x", uid: 501, gid: 20, esReal: false, carpetasVolatiles: ["/private/var/folders/a/b/C"])
-    let original = lote(e, [.borrar("/Library/a b", comoApp: true), .mover("/Library/c", aCarpeta: "/Users/Shared/.the-eliminator-abc/0", comoApp: false),
+    let original = lote(e, [.borrar("/Library/a b", comoApp: true), .mover("/Library/c", aCarpeta: Marca.prefijoEntrega + "abc/0", comoApp: false),
                             .descargar("com.x.y"), .matar(77, dentroDe: "/Applications/X.app")])
     let datos = try JSONEncoder().encode(original)
     try igual(try JSONDecoder().decode(LoteAdmin.self, from: datos), original)
@@ -398,11 +398,11 @@ prueba("el lote viaja completo de ida y vuelta") {
 
 print("\nAdministrador a prueba de trampas")
 do {
-    let base = temporal + "eliminator-priv-\(UUID().uuidString)"
+    let base = temporal + "scour-priv-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     let e = Entorno.dePrueba(base: base)
     archivo(e.home + "/Documents/Tesis/capitulo.docx")
-    let entrega = e.sis("/Users/Shared/.the-eliminator-prueba")
+    let entrega = e.sis(Marca.prefijoEntrega + "prueba")
     carpeta(entrega + "/0")
 
     prueba("vuelve a pasar cada ruta por la guardia") {
@@ -448,7 +448,7 @@ do {
     }
     prueba("no entrega nada en una carpeta que otros puedan escribir") {
         archivo(e.lib("Caches/com.acme.quinto/x"))
-        let abierta = e.sis("/Users/Shared/.the-eliminator-abierta")
+        let abierta = e.sis(Marca.prefijoEntrega + "abierta")
         carpeta(abierta)
         _ = Proceso.correr("/bin/chmod", ["777", abierta])
         let res = GuionAdmin.interpretar(Privilegiado.ejecutar(lote(e, [.mover(e.lib("Caches/com.acme.quinto"), aCarpeta: abierta, comoApp: false)])), total: 1)
@@ -458,12 +458,21 @@ do {
     prueba("si la carpeta de entrega fue cambiada por un enlace, no mueve nada") {
         archivo(e.lib("Caches/com.acme.tercero/x"))
         carpeta(e.sis("/Library/LaunchDaemons"))
-        let trampa = e.sis("/Users/Shared/.the-eliminator-trampa")
+        let trampa = e.sis(Marca.prefijoEntrega + "trampa")
         try fm.createSymbolicLink(atPath: trampa, withDestinationPath: e.sis("/Library/LaunchDaemons"))
         let res = GuionAdmin.interpretar(Privilegiado.ejecutar(lote(e, [.mover(e.lib("Caches/com.acme.tercero"), aCarpeta: trampa, comoApp: false)])), total: 1)
         try igual(res[0]?.ok, false)
         try esperar(existe(e.lib("Caches/com.acme.tercero/x")))
         try esperar(Disco.hijos(e.sis("/Library/LaunchDaemons")).isEmpty, "movió algo a una carpeta del sistema")
+    }
+    prueba("ya no entrega en una carpeta con el prefijo viejo") {
+        archivo(e.lib("Caches/com.acme.sexto/x"))
+        let vieja = e.sis("/Users/Shared/.the-eliminator-prueba")
+        carpeta(vieja + "/0")
+        let res = GuionAdmin.interpretar(Privilegiado.ejecutar(lote(e, [.mover(e.lib("Caches/com.acme.sexto"), aCarpeta: vieja + "/0", comoApp: false)])), total: 1)
+        try igual(res[0]?.ok, false)
+        try esperar(res[0]?.detalle.contains("El destino no es la carpeta de entrega.") == true)
+        try esperar(existe(e.lib("Caches/com.acme.sexto/x")))
     }
     prueba("al entregar a la Papelera no cambia el dueño de archivos con enlaces duros") {
         // Un enlace duro puede ser, en realidad, un archivo del sistema con otro nombre.
@@ -643,7 +652,7 @@ func armarMac(_ base: String) -> (Entorno, IdentidadApp) {
 
 print("\nIdentidad")
 do {
-    let base = temporal + "eliminator-id-\(UUID().uuidString)"
+    let base = temporal + "scour-id-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     let (_, app) = armarMac(base)
     prueba("lee nombre, identificador, versión y ayudantes del paquete") {
@@ -661,7 +670,7 @@ do {
 
 print("\nEscáner")
 do {
-    let base = temporal + "eliminator-esc-\(UUID().uuidString)"
+    let base = temporal + "scour-esc-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     let (e, app) = armarMac(base)
     let escaner = Escaner(entorno: e)
@@ -736,7 +745,7 @@ do {
 
 print("\nDesinstalación")
 do {
-    let base = temporal + "eliminator-des-\(UUID().uuidString)"
+    let base = temporal + "scour-des-\(UUID().uuidString)"
     defer { _ = Proceso.correr("/bin/chmod", ["-R", "u+w", base]); try? fm.removeItem(atPath: base) }
     let (e, app) = armarMac(base)
     let escaner = Escaner(entorno: e)
@@ -794,7 +803,7 @@ do {
 }
 
 do {
-    let base = temporal + "eliminator-pap-\(UUID().uuidString)"
+    let base = temporal + "scour-pap-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     let (e, app) = armarMac(base)
     let escaner = Escaner(entorno: e)
@@ -815,7 +824,7 @@ do {
     }
     prueba("lo que necesita administrador llega a la Papelera sin que el administrador entre en ella") {
         // El fallo que apareció en la prueba real: macOS no deja que el proceso de administrador abra la Papelera.
-        let base2 = temporal + "eliminator-papadm-\(UUID().uuidString)"
+        let base2 = temporal + "scour-papadm-\(UUID().uuidString)"
         defer { _ = Proceso.correr("/bin/chmod", ["-R", "u+w", base2]); try? fm.removeItem(atPath: base2) }
         let (e2, app2) = armarMac(base2)
         let otras2 = Escaner(entorno: e2).appsInstaladas().filter { $0.ruta != app2.ruta }
@@ -833,7 +842,7 @@ do {
         for op in lotes.first?.operaciones ?? [] {
             if case .mover(_, let carpeta, _) = op {
                 try esperar(!carpeta.contains("/.Trash"), "le pidió al administrador entrar a la Papelera: \(carpeta)")
-                try esperar(carpeta.hasPrefix(e2.sis("/Users/Shared/.the-eliminator-")), carpeta)
+                try esperar(carpeta.hasPrefix(e2.sis(Marca.prefijoEntrega)), carpeta)
             }
         }
         try esperar(!existe(ayudante), "el ayudante sigue en su lugar")
@@ -841,7 +850,7 @@ do {
         try igual(accion?.ok, true)
         try esperar(accion?.conAdmin == true && accion?.tipo == "papelera")
         try esperar((accion?.destino ?? "").hasPrefix(e2.home + "/.Trash/") && existe(accion?.destino ?? "/no"), "no llegó a la Papelera: \(accion?.destino ?? "nil")")
-        try esperar(Disco.hijos(e2.sis("/Users/Shared")).filter { $0.hasPrefix(".the-eliminator-") }.isEmpty, "quedó la carpeta de entrega")
+        try esperar(Disco.hijos(e2.sis("/Users/Shared")).filter { $0.hasPrefix("." + Marca.prefijoInterno + "-") }.isEmpty, "quedó la carpeta de entrega")
         try esperar(inf.fallidas.isEmpty, "\(inf.fallidas.map { $0.objetivo + ": " + $0.detalle })")
     }
     prueba("si la carpeta del fabricante queda vacía, se limpia") {
@@ -859,7 +868,7 @@ do {
 }
 
 do {
-    let base = temporal + "eliminator-seg-\(UUID().uuidString)"
+    let base = temporal + "scour-seg-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     let (e, app) = armarMac(base)
     let motor = Desinstalador(entorno: e) { _, _ in ResultadoAdmin(salida: "", codigo: 0, cancelado: false) }
@@ -924,7 +933,7 @@ do {
         try esperar(g.esBorrable("/Users/ana/Library/Application Support/Spotify"))
     }
     prueba("los ayudantes que declara una app deben ser de su mismo fabricante") {
-        let base = temporal + "eliminator-tram-\(UUID().uuidString)"
+        let base = temporal + "scour-tram-\(UUID().uuidString)"
         defer { try? fm.removeItem(atPath: base) }
         let ruta = base + "/Trampa.app"
         plist(ruta + "/Contents/Info.plist", [
@@ -1004,7 +1013,7 @@ do {
         try igual(Patrones(app: otra, otras: []).evaluar("Epic")?.certeza, .propia)
     }
     prueba("los ayudantes de dentro de una app sin desarrollador identificado solo cuentan si extienden su identificador") {
-        let base = temporal + "eliminator-ani-\(UUID().uuidString)"
+        let base = temporal + "scour-ani-\(UUID().uuidString)"
         defer { try? fm.removeItem(atPath: base) }
         let ruta = base + "/Zeta.app"
         plist(ruta + "/Contents/Info.plist", ["CFBundleIdentifier": "com.acme.zeta"])
@@ -1030,7 +1039,7 @@ do {
         try igual(p.evaluar("Zeta")?.certeza, .propia)
     }
     prueba("un identificador de equipo escrito a mano en una firma local no se cree") {
-        let base = temporal + "eliminator-fir-\(UUID().uuidString)"
+        let base = temporal + "scour-fir-\(UUID().uuidString)"
         defer { try? fm.removeItem(atPath: base) }
         carpeta(base)
         try fm.copyItem(atPath: "/bin/ls", toPath: base + "/falso")
@@ -1051,7 +1060,7 @@ do {
 }
 
 do {
-    let base = temporal + "eliminator-rev-\(UUID().uuidString)"
+    let base = temporal + "scour-rev-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     var (e, app) = armarMac(base)
     // Una carpeta que se llama igual que la app, pero con otra app instalada adentro.
@@ -1112,7 +1121,7 @@ do {
 
 print("\nBitácora")
 do {
-    let base = temporal + "eliminator-bit-\(UUID().uuidString)"
+    let base = temporal + "scour-bit-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     let e = Entorno.dePrueba(base: base)
     let app = IdentidadApp(ruta: "/Applications/Fantasma.app", nombre: "Fantasma", bundleID: "com.acme.fantasma", version: "1.2")
@@ -1228,7 +1237,7 @@ do {
         try igual(Analisis.enlaces(info), ["fantasma", "fan"])
     }
 
-    let base = temporal + "eliminator-ana-\(UUID().uuidString)"
+    let base = temporal + "scour-ana-\(UUID().uuidString)"
     defer { try? fm.removeItem(atPath: base) }
     let (e, app) = armarMac(base)
     plist(app.ruta + "/Contents/Info.plist", [
@@ -1355,10 +1364,11 @@ do {
 print("\nMarca")
 do {
     let e = Entorno(home: "/Users/ana", raiz: "", usuario: "ana", uid: 501, gid: 20, esReal: false, carpetasVolatiles: [])
-    prueba("los registros propios de The Eliminator no se pueden borrar") {
+    prueba("los registros propios de Scour y los de The Eliminator no se pueden borrar") {
         let g = Guardia(entorno: e)
+        try esperar(!g.esBorrable("/Users/ana/Library/Application Support/Scour"))
         try esperar(!g.esBorrable("/Users/ana/Library/Application Support/The Eliminator"))
-        try esperar(Bitacora.porDefecto.carpeta.hasSuffix("/Library/Application Support/The Eliminator/Registros"), Bitacora.porDefecto.carpeta)
+        try esperar(Bitacora.porDefecto.carpeta.hasSuffix("/Library/Application Support/Scour/Registros"), Bitacora.porDefecto.carpeta)
     }
     prueba("el registro en texto lleva el nombre de la app y lo que era lo eliminado") {
         let app = IdentidadApp(ruta: "/Applications/Fantasma.app", nombre: "Fantasma", bundleID: "com.acme.fantasma", version: "1.2")
@@ -1368,13 +1378,13 @@ do {
                               acciones: [], restantes: [], bytesLiberados: 0, duracion: 1)
         informe.ficha = ficha
         let t = Bitacora.texto(informe, entorno: e)
-        try esperar(t.contains("The Eliminator"), t)
+        try esperar(t.contains("Scour"), t)
         try esperar(t.contains("Fantasma es una app hecha por Acme Inc."), t)
         try esperar(t.contains("Creador identificado ante Apple"), t)
     }
     prueba("un registro antiguo, sin ficha, se sigue leyendo") {
         let viejo = #"{"id":"v1","fecha":"2026-12-04T21:18:58Z","app":{"ruta":"/Applications/X.app","nombre":"X","nombres":["X"],"idsAnidados":[],"ayudantes":[]},"modo":"definitivo","acciones":[],"restantes":[],"bytesLiberados":5,"duracion":1}"#
-        let base = temporal + "eliminator-viejo-\(UUID().uuidString)"
+        let base = temporal + "scour-viejo-\(UUID().uuidString)"
         defer { try? fm.removeItem(atPath: base) }
         archivo(base + "/v1.json", viejo)
         let leidos = Bitacora(carpeta: base).listar()

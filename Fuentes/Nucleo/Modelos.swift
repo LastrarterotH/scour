@@ -4,8 +4,12 @@ import Foundation
 
 /// El nombre de la app, en un solo lugar.
 enum Marca {
-    static let nombre = "The Eliminator"
-    static let identificador = "local.the-eliminator"
+    static let nombre = "Scour"
+    static let identificador = "local.scour"
+    static let nombresAnteriores = ["The Eliminator"]
+    static let prefijoInterno = "scour"
+    /// "/Users/Shared/.scour-": la carpeta de entrega empieza así (sin raíz).
+    static var prefijoEntrega: String { "/Users/Shared/." + prefijoInterno + "-" }
 }
 
 // MARK: - Entorno

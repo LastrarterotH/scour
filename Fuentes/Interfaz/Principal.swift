@@ -9,11 +9,11 @@ enum Principal {
         if args.first == "--foto", args.count >= 2 {
             exit(Foto.tomar(carpeta: args[1], app: args.count >= 3 ? args[2] : nil))
         }
-        EliminatorApp.main()
+        ScourApp.main()
     }
 }
 
-struct EliminatorApp: App {
+struct ScourApp: App {
     @StateObject private var tienda = Tienda()
 
     var body: some Scene {

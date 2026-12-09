@@ -67,7 +67,7 @@ enum Privilegiado {
                     }
                     // El administrador no entra a la Papelera (macOS la protege y no se lo permite): entrega lo que
                     // mueve en una carpeta que el usuario preparó para eso, y la app lo pasa después a la Papelera.
-                    guard carpeta.hasPrefix(lote.raiz + "/Users/Shared/.the-eliminator-"),
+                    guard carpeta.hasPrefix(lote.raiz + Marca.prefijoEntrega),
                           !carpeta.split(separator: "/").contains(where: { $0 == ".." || $0 == "." }) else {
                         throw FalloPrivilegiado(mensaje: "El destino no es la carpeta de entrega.")
                     }

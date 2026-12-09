@@ -148,7 +148,7 @@ final class Desinstalador {
             if entrega == nil {
                 let base = entorno.sis("/Users/Shared")
                 if !Disco.existe(base) { try fm.createDirectory(atPath: base, withIntermediateDirectories: true) }
-                let nueva = base + "/.the-eliminator-" + UUID().uuidString
+                let nueva = entorno.sis(Marca.prefijoEntrega) + UUID().uuidString
                 try fm.createDirectory(atPath: nueva, withIntermediateDirectories: false, attributes: [.posixPermissions: 0o700])
                 entrega = nueva
             }
