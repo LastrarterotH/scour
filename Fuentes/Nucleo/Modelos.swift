@@ -220,6 +220,8 @@ struct Informe: Codable, Identifiable, Hashable {
     var archivo: String? = nil
     /// Qué era la app y quién la hizo, tal como se vio antes de quitarla.
     var ficha: Ficha? = nil
+    /// Nombre del PNG con el ícono de la app, guardado junto al .json.
+    var icono: String? = nil
 
     var fallidas: [Accion] { acciones.filter { !$0.ok } }
     var limpio: Bool { restantes.isEmpty && fallidas.isEmpty }

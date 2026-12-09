@@ -231,6 +231,7 @@ final class Tienda: ObservableObject {
         let otras = self.otras
         let entorno = self.entorno
         let ficha = self.ficha
+        let png = IconoApp.png(ruta: app.ruta)
         let motor = Desinstalador(entorno: entorno, ejecutorAdmin: GuionAdmin.ejecutorReal)
         DispatchQueue.global(qos: .userInitiated).async {
             var informe = motor.ejecutar(app: app, otras: otras, seleccion: elegidos, modo: modo) { accion, fraccion in
@@ -240,7 +241,7 @@ final class Tienda: ObservableObject {
                 }
             }
             informe.ficha = ficha
-            informe.archivo = try? Bitacora.porDefecto.guardar(informe, entorno: entorno)
+            informe.archivo = try? Bitacora.porDefecto.guardar(informe, entorno: entorno, icono: png)
             DispatchQueue.main.async {
                 self.informe = informe
                 self.fase = .terminado

@@ -1390,6 +1390,51 @@ do {
         let leidos = Bitacora(carpeta: base).listar()
         try igual(leidos.count, 1)
         try esperar(leidos.first?.ficha == nil)
+        try esperar(leidos.first?.icono == nil)
+        try esperar(leidos.first.flatMap { Bitacora(carpeta: base).rutaIcono(de: $0) } == nil)
+    }
+    prueba("el registro guarda el ícono junto al json") {
+        let base = temporal + "scour-icono-\(UUID().uuidString)"
+        defer { try? fm.removeItem(atPath: base) }
+        let b = Bitacora(carpeta: base)
+        let app = IdentidadApp(ruta: "/Applications/Fantasma.app", nombre: "Fantasma", bundleID: "com.acme.fantasma", version: "1.2")
+        let informe = Informe(id: "i1", fecha: Date(timeIntervalSince1970: 1_800_000_000), app: app, modo: .papelera,
+                              acciones: [], restantes: [], bytesLiberados: 0, duracion: 1)
+        let ruta = try b.guardar(informe, entorno: e, icono: Data([1, 2, 3]))
+        let png = (ruta as NSString).deletingPathExtension + ".png"
+        try esperar(existe(png), png)
+        let leido = b.listar().first
+        try igual(leido?.icono, (png as NSString).lastPathComponent)
+        try esperar(leido.flatMap { b.rutaIcono(de: $0) } != nil)
+    }
+    prueba("un registro sin ícono se lee igual y no tiene ruta de ícono") {
+        let viejo = #"{"id":"v2","fecha":"2026-12-04T21:18:58Z","app":{"ruta":"/Applications/X.app","nombre":"X","nombres":["X"],"idsAnidados":[],"ayudantes":[]},"modo":"definitivo","acciones":[],"restantes":[],"bytesLiberados":5,"duracion":1}"#
+        let base = temporal + "scour-sinicono-\(UUID().uuidString)"
+        defer { try? fm.removeItem(atPath: base) }
+        archivo(base + "/v2.json", viejo)
+        let b = Bitacora(carpeta: base)
+        let leido = b.listar().first
+        try esperar(leido != nil)
+        try esperar(leido?.icono == nil)
+        try esperar(leido.flatMap { b.rutaIcono(de: $0) } == nil)
+    }
+    prueba("si el ícono no se puede escribir, el registro se guarda igual") {
+        let base = temporal + "scour-iconomalo-\(UUID().uuidString)"
+        defer { try? fm.removeItem(atPath: base) }
+        let b = Bitacora(carpeta: base)
+        let app = IdentidadApp(ruta: "/Applications/Fantasma.app", nombre: "Fantasma", bundleID: "com.acme.fantasma", version: "1.2")
+        let informe = Informe(id: "i2", fecha: Date(timeIntervalSince1970: 1_800_000_000), app: app, modo: .papelera,
+                              acciones: [], restantes: [], bytesLiberados: 0, duracion: 1)
+        let primera = try b.guardar(informe, entorno: e)
+        let sinExt = (primera as NSString).deletingPathExtension
+        try fm.removeItem(atPath: primera)
+        try fm.removeItem(atPath: sinExt + ".txt")
+        try fm.createDirectory(atPath: sinExt + ".png", withIntermediateDirectories: true)
+        let ruta = try b.guardar(informe, entorno: e, icono: Data([1, 2, 3]))
+        try esperar(existe(ruta), ruta)
+        let leido = b.listar().first
+        try esperar(leido != nil)
+        try esperar(leido?.icono == nil)
     }
 }
 

@@ -23,16 +23,32 @@ struct Bitacora {
 
     /// Devuelve la ruta del .json guardado.
     @discardableResult
-    func guardar(_ informe: Informe, entorno: Entorno) throws -> String {
+    func guardar(_ informe: Informe, entorno: Entorno, icono: Data? = nil) throws -> String {
         try FileManager.default.createDirectory(atPath: carpeta, withIntermediateDirectories: true)
         let base = carpeta + "/" + Formato.sello(informe.fecha) + " " + Desinstalador.nombreSeguro(informe.app.nombre)
-        var ruta = base + ".json"
+        var sufijo = ""
         var n = 2
-        while Disco.existe(ruta) { ruta = base + " (\(n)).json"; n += 1 }
+        while Disco.existe(base + sufijo + ".json") { sufijo = " (\(n))"; n += 1 }
+        let ruta = base + sufijo + ".json"
+        var informe = informe
+        informe.icono = nil
+        if let icono {
+            let png = base + sufijo + ".png"
+            if (try? icono.write(to: URL(fileURLWithPath: png), options: .atomic)) != nil {
+                informe.icono = (png as NSString).lastPathComponent
+            }
+        }
         try Bitacora.codificador.encode(informe).write(to: URL(fileURLWithPath: ruta), options: .atomic)
         let texto = (ruta as NSString).deletingPathExtension + ".txt"
         try Bitacora.texto(informe, entorno: entorno).write(toFile: texto, atomically: true, encoding: .utf8)
         return ruta
+    }
+
+    /// Ruta del ícono guardado con el registro, si existe.
+    func rutaIcono(de informe: Informe) -> String? {
+        guard let nombre = informe.icono else { return nil }
+        let ruta = carpeta + "/" + nombre
+        return Disco.existe(ruta) ? ruta : nil
     }
 
     /// Todos los registros, del más reciente al más antiguo.

@@ -141,6 +141,21 @@ struct IconoApp: View {
             .interpolation(.high)
             .frame(width: lado, height: lado)
     }
+
+    /// El ícono de la app como PNG de `lado` x `lado` píxeles.
+    static func png(ruta: String, lado: Int = 128) -> Data? {
+        guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: lado, pixelsHigh: lado, bitsPerSample: 8,
+                                            samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                                            colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+              let contexto = NSGraphicsContext(bitmapImageRep: bitmap) else { return nil }
+        NSGraphicsContext.saveGraphicsState()
+        NSGraphicsContext.current = contexto
+        contexto.imageInterpolation = .high
+        NSWorkspace.shared.icon(forFile: ruta).draw(in: NSRect(x: 0, y: 0, width: lado, height: lado),
+                                                    from: .zero, operation: .sourceOver, fraction: 1)
+        NSGraphicsContext.restoreGraphicsState()
+        return bitmap.representation(using: .png, properties: [:])
+    }
 }
 
 struct FilaApp: View {
