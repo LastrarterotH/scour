@@ -9,6 +9,9 @@ private extension Informe {
         acciones.filter { $0.ok && ["borrar", "papelera", "dock", "llavero"].contains($0.tipo) }.count
     }
 
+    /// Lo que de verdad no se pudo hacer: las fallidas que no son avisos de contraseña o permisos.
+    var noHechas: [Accion] { fallidas.filter { $0.tipo != "aviso" } }
+
     /// Restantes que no tuvieron una acción fallida propia.
     var sinIntentar: [Rastro] {
         restantes.filter { r in !fallidas.contains { $0.objetivo == r.ruta } }
@@ -88,7 +91,7 @@ struct FilaAccion: View {
             VStack(alignment: .leading, spacing: 0) {
                 Text(entorno.legible(accion.objetivo))
                     .font(Diseno.letra(12.5)).foregroundStyle(Diseno.tinta)
-                    .lineLimit(1).truncationMode(.tail)
+                    .lineLimit(1).truncationMode(.middle)
                     .help(accion.objetivo)
                 if !accion.detalle.isEmpty {
                     Text(accion.detalle).font(Diseno.letra(11.5)).foregroundStyle(Diseno.gris)
@@ -134,6 +137,14 @@ struct VistaProgreso: View {
         return tienda.enDesinstalacion.filter { !quitadas.contains($0.ruta) }
     }
 
+    /// Bytes ya quitados sobre el total marcado, igual que la barra; sin total, el avance por acciones.
+    private var porcentaje: Int {
+        let total = Rastro.bytesTotales(de: tienda.enDesinstalacion)
+        guard total > 0 else { return Int(tienda.progreso * 100) }
+        let faltan = bytesPorCategoria(pendientes).reduce(Int64(0)) { $0 + $1.1 }
+        return Int(max(0, min(100, Double(total - faltan) / Double(total) * 100)))
+    }
+
     var body: some View {
         VStack(spacing: 0) {
             BarraSuperior(titulo: tienda.actual?.nombre ?? "", dato: "Eliminando")
@@ -151,7 +162,7 @@ struct VistaProgreso: View {
                                     .fixedSize(horizontal: false, vertical: true)
                             }
                             Spacer(minLength: 14)
-                            (Text("\(Int(tienda.progreso * 100))").foregroundColor(Diseno.tinta)
+                            (Text("\(porcentaje)").foregroundColor(Diseno.tinta)
                              + Text(" %").foregroundColor(Diseno.gris2))
                                 .font(Diseno.letra(44, .semibold).monospacedDigit()).tracking(-1.98)
                         }
@@ -211,8 +222,8 @@ struct VistaResultado: View {
                     VStack(alignment: .leading, spacing: 0) {
                         if !tienda.accesoTotal && !informe.limpio { AvisoAcceso().padding(.bottom, 22) }
                         encabezado(informe)
-                        if !informe.fallidas.isEmpty { tarjetaInvertida(informe).padding(.top, 20) }
-                        cifras(informe).padding(.top, informe.fallidas.isEmpty ? 22 : 20)
+                        if !informe.noHechas.isEmpty || informe.faltoContrasena { tarjetaInvertida(informe).padding(.top, 20) }
+                        cifras(informe).padding(.top, (informe.noHechas.isEmpty && !informe.faltoContrasena) ? 22 : 20)
                         if informe.modo == .papelera && informe.bytesLiberados > 0 {
                             HStack(spacing: 7) {
                                 Icono(glifo: .papelera, tamano: 13)
@@ -235,7 +246,7 @@ struct VistaResultado: View {
 
     private func encabezado(_ informe: Informe) -> some View {
         let nombre = informe.app.nombre
-        let faltan = informe.fallidas.count + informe.sinIntentar.count
+        let faltan = informe.noHechas.count + informe.sinIntentar.count
         let titulo = informe.limpio ? "\(nombre) ya no está en tu Mac."
             : "\(plural(faltan, "Quedó", "Quedaron")) \(faltan) \(plural(faltan, "cosa", "cosas")) de \(nombre)."
         let quitados = informe.elementosQuitados
@@ -269,7 +280,7 @@ struct VistaResultado: View {
                 }
             }
             .frame(height: 28)
-            ForEach(informe.fallidas) { a in
+            ForEach(informe.noHechas) { a in
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tienda.entorno.legible(a.objetivo)).font(Diseno.letra(12.5)).lineLimit(2).truncationMode(.middle)
                     if !a.detalle.isEmpty {
