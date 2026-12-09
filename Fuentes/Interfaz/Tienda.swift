@@ -58,8 +58,10 @@ final class Tienda: ObservableObject {
         return lista
     }
 
-    func cargarApps() {
+    /// Carga la lista de apps instaladas. Con `soloNuevas`, no vuelve a medir las que ya tenían tamaño.
+    func cargarApps(soloNuevas: Bool = false) {
         let escaner = Escaner(entorno: entorno)
+        let medidas = soloNuevas ? Set(apps.filter { $0.bytes != nil }.map(\.id)) : []
         DispatchQueue.global(qos: .userInitiated).async {
             let rapidas = escaner.appsInstaladas(conFirma: false).filter { $0.bundleID != Tienda.idPropio }
             DispatchQueue.main.async {
@@ -68,11 +70,26 @@ final class Tienda: ObservableObject {
             }
             let firmadas = escaner.appsInstaladas(conFirma: true)
             DispatchQueue.main.async { self.firmadas = firmadas }
-            for a in rapidas {
+            for a in rapidas where !medidas.contains(a.ruta) {
                 let b = Disco.tamano(a.ruta)
                 DispatchQueue.main.async {
                     if let i = self.apps.firstIndex(where: { $0.id == a.ruta }) { self.apps[i].bytes = b }
                 }
+            }
+        }
+    }
+
+    /// Al volver a la ventana: si se instaló o se quitó una app fuera de Scour, recarga la lista.
+    /// Leer las carpetas de Aplicaciones es liviano; medir tamaños no, por eso solo se miden las nuevas.
+    func refrescarSiCambio() {
+        guard !apps.isEmpty, fase != .desinstalando else { return }
+        let escaner = Escaner(entorno: entorno)
+        DispatchQueue.global(qos: .utility).async {
+            let rutas = Set(escaner.appsInstaladas(conFirma: false)
+                .filter { $0.bundleID != Tienda.idPropio }.map(\.ruta))
+            DispatchQueue.main.async {
+                guard self.fase != .desinstalando, rutas != Set(self.apps.map(\.id)) else { return }
+                self.cargarApps(soloNuevas: true)
             }
         }
     }

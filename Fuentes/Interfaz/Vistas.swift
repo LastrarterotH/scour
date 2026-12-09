@@ -28,6 +28,8 @@ struct VistaPrincipal: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
             tienda.revisarAcceso()
+            tienda.refrescarSiCambio()
+            tienda.cargarHistorial()
         }
     }
 
