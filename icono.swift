@@ -62,17 +62,43 @@ let rep = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: Int(lado), pixelsH
 NSGraphicsContext.saveGraphicsState()
 NSGraphicsContext.current = NSGraphicsContext(bitmapImageRep: rep)
 
-// Fondo: squircle de radio 230 con degradé vertical de #FFFFFF a #EEEEF1.
-let caja = NSRect(x: 0, y: 0, width: lado, height: lado)
-let forma = NSBezierPath(roundedRect: caja, xRadius: 230, yRadius: 230)
-NSGradient(colors: [color(0xFFFFFF), color(0xEEEEF1)], atLocations: [0, 1], colorSpace: .sRGB)!
-    .draw(in: forma, angle: -90)
+// Retícula de macOS, como Seer: todo se traslada 100 y se escala por 824/1024 (squircle de 824 centrado).
+let ctx = NSGraphicsContext.current!.cgContext
+ctx.translateBy(x: 100, y: 100)
+ctx.scaleBy(x: 824.0 / 1024, y: 824.0 / 1024)
 
-// Filo de 4 unidades al 8 % de negro, dentro del borde.
-let filo = NSBezierPath(roundedRect: caja.insetBy(dx: 2, dy: 2), xRadius: 228, yRadius: 228)
-filo.lineWidth = 4
-color(0x000000, 0.08).setStroke()
-filo.stroke()
+/// Rectángulo de esquinas continuas (como los íconos de macOS), igual que el de Seer. Es simétrico arriba/abajo.
+func squircle(_ rect: CGRect, radio r: CGFloat) -> CGPath {
+    let p = CGMutablePath()
+    func esquina(_ t: (CGFloat, CGFloat) -> CGPoint) {
+        p.addLine(to: t(1.52866483 * r, 0))
+        p.addCurve(to: t(0.63149379 * r, 0.07491139 * r), control1: t(1.08849296 * r, 0), control2: t(0.86840694 * r, 0))
+        p.addCurve(to: t(0.07491139 * r, 0.63149379 * r), control1: t(0.37282383 * r, 0.16905899 * r), control2: t(0.16905899 * r, 0.37282383 * r))
+        p.addCurve(to: t(0, 1.52866483 * r), control1: t(0, 0.86840694 * r), control2: t(0, 1.08849296 * r))
+    }
+    p.move(to: CGPoint(x: rect.minX + 1.52866483 * r, y: rect.minY))
+    esquina { CGPoint(x: rect.maxX - $0, y: rect.minY + $1) }
+    esquina { CGPoint(x: rect.maxX - $1, y: rect.maxY - $0) }
+    esquina { CGPoint(x: rect.minX + $0, y: rect.maxY - $1) }
+    esquina { CGPoint(x: rect.minX + $1, y: rect.minY + $0) }
+    p.closeSubpath()
+    return p
+}
+
+// Fondo: degradé vertical de #FFFFFF (arriba) a #EEEEF1 (abajo), recortado al squircle de radio 230.
+ctx.saveGState()
+ctx.addPath(squircle(CGRect(x: 0, y: 0, width: lado, height: lado), radio: 230))
+ctx.clip()
+let degradado = CGGradient(colorsSpace: CGColorSpace(name: CGColorSpace.sRGB)!, colors: [
+    color(0xFFFFFF).cgColor, color(0xEEEEF1).cgColor] as CFArray, locations: [0, 1])!
+ctx.drawLinearGradient(degradado, start: CGPoint(x: 0, y: lado), end: CGPoint(x: 0, y: 0), options: [])
+ctx.restoreGState()
+
+// Filo: 4 de ancho al 8 % de negro, a 2 del borde.
+ctx.addPath(squircle(CGRect(x: 2, y: 2, width: 1020, height: 1020), radio: 228))
+ctx.setStrokeColor(color(0x000000, 0.08).cgColor)
+ctx.setLineWidth(4)
+ctx.strokePath()
 
 // Las tres pasadas: trazo de 46, puntas y uniones redondas.
 tinta.setStroke()
