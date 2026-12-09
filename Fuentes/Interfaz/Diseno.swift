@@ -62,6 +62,8 @@ enum Diseno {
 enum Glifo {
     case chev, chevDer, lupa, mas, reloj, candado, carpeta, documento, rayo, rayoTachado, dock, llave
     case papelera, cerrarApp, recargar, globo, visto, equis, alerta, appNeutra
+    /// Visto suelto (sin círculo), círculo con equis y signo de admiración suelto.
+    case marca, falla, admiracion
 
     /// Trazos en unidades de la caja de 16.
     fileprivate func trazos(_ p: inout Path) {
@@ -149,6 +151,13 @@ enum Glifo {
             linea(pt(8, 6.6), pt(8, 9.6))
         case .appNeutra:
             rect(2.5, 2.5, 11, 11, 3)
+        case .marca:
+            p.move(to: pt(3.8, 8.4)); p.addLine(to: pt(6.6, 11.2)); p.addLine(to: pt(12.2, 5))
+        case .falla:
+            circulo(8, 8, 6.2)
+            linea(pt(5.8, 5.8), pt(10.2, 10.2)); linea(pt(10.2, 5.8), pt(5.8, 10.2))
+        case .admiracion:
+            linea(pt(8, 4), pt(8, 9))
         }
     }
 
@@ -156,6 +165,7 @@ enum Glifo {
     fileprivate var puntos: [(CGPoint, CGFloat)] {
         switch self {
         case .alerta: return [(CGPoint(x: 8, y: 11.4), 0.5)]
+        case .admiracion: return [(CGPoint(x: 8, y: 11.8), 0.6)]
         default: return []
         }
     }

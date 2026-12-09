@@ -64,6 +64,11 @@ struct Bitacora {
         return informes.sorted { $0.fecha > $1.fecha }
     }
 
+    /// "1 app eliminada" / "11 apps eliminadas"
+    static func tituloHistorial(_ cantidad: Int) -> String {
+        cantidad == 1 ? "1 app eliminada" : "\(cantidad) apps eliminadas"
+    }
+
     /// Qué pasó, en una frase.
     static func detalle(_ i: Informe) -> String {
         if i.limpio { return "La segunda búsqueda no encontró nada más de la app." }

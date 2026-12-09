@@ -159,7 +159,10 @@ final class Tienda: ObservableObject {
                         if let i = copia.firstIndex(where: { $0.id == id }) { copia[i].bytes = bytes }
                     }
                     self.rastros = copia
-                    if final { self.midiendo = false }
+                    if final {
+                        self.midiendo = false
+                        self.aplicarReintento(de: app.ruta)
+                    }
                 }
             }
             for r in encontrados where r.clase == .archivo {
@@ -174,6 +177,28 @@ final class Tienda: ObservableObject {
         guard let app = actual else { return }
         fase = .inicio
         seleccionar(app)
+    }
+
+    /// Lo que falló o quedó sin intentar, para volver a ofrecerlo cuando termine la nueva búsqueda.
+    private var reintento: (app: String, rutas: Set<String>)? = nil
+
+    /// "Intentar de nuevo con contraseña": busca otra vez y, al terminar, marca solo lo que faltó y abre la confirmación.
+    func reintentarConContrasena() {
+        guard let informe, let app = actual else { return }
+        let rutas = Set(informe.fallidas.map(\.objetivo) + informe.restantes.map(\.ruta))
+        reintento = (app.ruta, rutas)
+        volverABuscar()
+    }
+
+    /// Se llama al terminar la búsqueda (con los tamaños ya publicados). Sin coincidencias no abre la hoja.
+    private func aplicarReintento(de ruta: String) {
+        guard let pendiente = reintento else { return }
+        reintento = nil
+        guard pendiente.app == ruta else { return }
+        let ids = Set(rastros.filter { pendiente.rutas.contains($0.ruta) }.map(\.id))
+        guard !ids.isEmpty else { return }
+        marcados = ids
+        pidiendoConfirmacion = true
     }
 
     // MARK: Selección

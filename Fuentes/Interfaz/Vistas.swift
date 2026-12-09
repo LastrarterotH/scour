@@ -11,13 +11,13 @@ struct VistaPrincipal: View {
             Rectangle().fill(Diseno.linea).frame(width: 1)
             contenido
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .background(vieja ? Tema.lienzo : Diseno.ventana)
+                .background(Diseno.ventana)
         }
         .background(Diseno.ventana)
         .ignoresSafeArea()
         .tint(Diseno.tinta)
         .foregroundStyle(Diseno.tinta)
-        .environment(\.colorScheme, vieja ? .dark : .light)
+        .environment(\.colorScheme, .light)
         .sheet(isPresented: $tienda.pidiendoConfirmacion) {
             HojaConfirmacion().environmentObject(tienda).environment(\.colorScheme, .light)
         }
@@ -30,9 +30,6 @@ struct VistaPrincipal: View {
             tienda.revisarAcceso()
         }
     }
-
-    /// Las pantallas que aún no se rehacen siguen con el tema oscuro hasta sus tareas.
-    private var vieja: Bool { tienda.panel == .historial || tienda.fase == .desinstalando || tienda.fase == .terminado }
 
     @ViewBuilder private var contenido: some View {
         if tienda.panel == .historial {

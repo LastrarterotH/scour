@@ -225,6 +225,10 @@ struct Informe: Codable, Identifiable, Hashable {
 
     var fallidas: [Accion] { acciones.filter { !$0.ok } }
     var limpio: Bool { restantes.isEmpty && fallidas.isEmpty }
+    /// Alguna acción falló porque se canceló o se rechazó la contraseña de administrador.
+    var faltoContrasena: Bool {
+        fallidas.contains { $0.tipo == "aviso" && ($0.objetivo == "Contraseña de administrador" || $0.objetivo == "Permisos de administrador") }
+    }
 }
 
 // MARK: - Operaciones con permisos de administrador

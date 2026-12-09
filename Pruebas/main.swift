@@ -1436,6 +1436,31 @@ do {
         try esperar(leido != nil)
         try esperar(leido?.icono == nil)
     }
+    prueba("falta de contraseña: cancelada o rechazada") {
+        let app = IdentidadApp(ruta: "/Applications/Fantasma.app", nombre: "Fantasma", bundleID: "com.acme.fantasma", version: "1.2")
+        func informe(_ acciones: [Accion]) -> Informe {
+            Informe(id: "c1", fecha: Date(), app: app, modo: .papelera, acciones: acciones, restantes: [], bytesLiberados: 0, duracion: 1)
+        }
+        try esperar(informe([Accion(tipo: "aviso", objetivo: "Contraseña de administrador", detalle: "Cancelada", ok: false)]).faltoContrasena)
+        try esperar(informe([Accion(tipo: "aviso", objetivo: "Permisos de administrador", detalle: "Rechazados", ok: false)]).faltoContrasena)
+        try esperar(!informe([Accion(tipo: "papelera", objetivo: "/Users/ana/x", detalle: "No se pudo", ok: false)]).faltoContrasena)
+    }
+    prueba("título del historial en singular y plural") {
+        try igual(Bitacora.tituloHistorial(0), "0 apps eliminadas")
+        try igual(Bitacora.tituloHistorial(1), "1 app eliminada")
+        try igual(Bitacora.tituloHistorial(11), "11 apps eliminadas")
+    }
+    prueba("fecha relativa: hoy, ayer y otro día") {
+        let cal = Calendar.current
+        func f(_ a: Int, _ m: Int, _ d: Int, _ h: Int, _ mi: Int) -> Date {
+            cal.date(from: DateComponents(year: a, month: m, day: d, hour: h, minute: mi))!
+        }
+        let ahora = f(2026, 12, 8, 20, 0)
+        try igual(Formato.fechaRelativa(f(2026, 12, 8, 18, 42), ahora: ahora), "Hoy, 18:42")
+        try igual(Formato.fechaRelativa(f(2026, 12, 7, 21, 10), ahora: ahora), "Ayer, 21:10")
+        try igual(Formato.fechaRelativa(f(2026, 12, 5, 11, 32), ahora: ahora), "5 dic, 11:32")
+        try igual(Formato.fechaRelativa(f(2025, 12, 5, 11, 32), ahora: ahora), "5 dic 2025, 11:32")
+    }
 }
 
 // MARK: - Traspaso

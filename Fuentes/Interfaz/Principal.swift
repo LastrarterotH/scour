@@ -91,6 +91,8 @@ enum Foto {
             var fallida = acciones
             fallida.insert(Accion(tipo: "borrar", objetivo: "/Library/LaunchDaemons/com.ejemplo.servicio.plist",
                                   detalle: "Necesita contraseña de administrador y se canceló.", ok: false, conAdmin: true), at: 3)
+            fallida.insert(Accion(tipo: "aviso", objetivo: "Contraseña de administrador",
+                                  detalle: "Necesita contraseña de administrador y se canceló.", ok: false), at: 4)
             tienda.informe = Informe(id: "muestra2", fecha: Date(), app: elegida.identidad, modo: .definitivo, acciones: fallida,
                                      restantes: Array(seleccion.suffix(2)), bytesLiberados: Rastro.bytesTotales(de: seleccion), duracion: 5.1)
             guardar(tienda, carpeta + "/5-incompleta\(sufijo).png", oscuro)
@@ -99,8 +101,27 @@ enum Foto {
                                                          modo: .papelera, acciones: acciones, restantes: [], bytesLiberados: 734_003_200, duracion: 2.2)]
             tienda.panel = .historial
             guardar(tienda, carpeta + "/6-historial\(sufijo).png", oscuro)
+            if let primero = tienda.historial.first {
+                guardar(AnyView(VistaHistorial(abiertoAlInicio: primero.id).environmentObject(tienda)),
+                        NSSize(width: 900, height: alto), carpeta + "/6b-historial-abierto.png")
+            }
             tienda.panel = .apps
             tienda.historial = []
+
+            // FOTO_REINTENTO=1: prueba "Intentar de nuevo" con una ruta que ya no existe y con una que sí.
+            if ProcessInfo.processInfo.environment["FOTO_REINTENTO"] == "1" {
+                for (nombre, ruta) in [("ruta inexistente", "/Library/NoExiste/servicio.plist"), ("ruta existente", seleccion.first?.ruta ?? "")] {
+                    tienda.pidiendoConfirmacion = false
+                    tienda.informe = Informe(id: "reintento", fecha: Date(), app: elegida.identidad, modo: .definitivo,
+                                             acciones: [Accion(tipo: "borrar", objetivo: ruta, detalle: "Se canceló.", ok: false)],
+                                             restantes: [], bytesLiberados: 0, duracion: 1)
+                    tienda.fase = .terminado
+                    tienda.reintentarConContrasena()
+                    esperar(40) { tienda.fase == .lista && !tienda.midiendo }
+                    print("reintento con \(nombre): hoja abierta = \(tienda.pidiendoConfirmacion), marcados = \(tienda.marcados.count)")
+                }
+                tienda.pidiendoConfirmacion = false
+            }
         }
         return 0
     }

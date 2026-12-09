@@ -113,6 +113,21 @@ enum Formato {
         return f.string(from: d).replacingOccurrences(of: ".", with: "")
     }
 
+    /// "Hoy, 18:42" / "Ayer, 21:10" / "5 dic, 11:32" / "5 dic 2025, 11:32"
+    static func fechaRelativa(_ d: Date, ahora: Date = Date()) -> String {
+        let cal = Calendar.current
+        let dias = cal.dateComponents([.day], from: cal.startOfDay(for: d), to: cal.startOfDay(for: ahora)).day ?? 0
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "es_CL")
+        f.dateFormat = "HH:mm"
+        let hora = f.string(from: d)
+        if dias == 0 { return "Hoy, " + hora }
+        if dias == 1 { return "Ayer, " + hora }
+        let mismoAnio = cal.component(.year, from: d) == cal.component(.year, from: ahora)
+        f.dateFormat = mismoAnio ? "d MMM, HH:mm" : "d MMM yyyy, HH:mm"
+        return f.string(from: d).replacingOccurrences(of: ".", with: "")
+    }
+
     /// "hoy", "ayer", "hace 6 días", "hace 3 meses", "hace 2 años"
     static func hace(_ d: Date, ahora: Date = Date()) -> String {
         let calendario = Calendar.current
