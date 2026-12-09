@@ -112,7 +112,7 @@ El detalle de lo que encontró y lo que se corrigió está en [REVISION.md](REVI
 ## Desarrollo
 
 ```
-./probar.sh        # 138 pruebas del núcleo (trabajan sobre carpetas falsas, no tocan el Mac)
+./probar.sh        # 140 pruebas del núcleo (trabajan sobre carpetas falsas, no tocan el Mac)
 ./build.sh         # compila e instala en /Applications
 ./build.sh --local # compila en .build/ sin instalar
 ./icono.sh         # regenera AppIcon.icns y los PNG de la página
