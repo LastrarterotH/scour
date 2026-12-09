@@ -3,440 +3,368 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>The Eliminator: desinstalador para macOS</title>
+<title>Scour: desinstalador para macOS</title>
 <meta name="description" content="Desinstalador para macOS que analiza cada app antes de quitarla, la elimina completa y deja registro de todo. Hecho con Claude.">
-<meta property="og:title" content="The Eliminator">
-<meta property="og:description" content="Elige el objetivo. Un desinstalador para macOS hecho con Claude: analiza, elimina y comprueba.">
-<meta property="og:image" content="https://lastrarteroth.github.io/the-eliminator/icono.png">
-<meta name="theme-color" content="#0B0C10">
+<meta property="og:title" content="Scour">
+<meta property="og:description" content="Elige una app. Un desinstalador para macOS hecho con Claude: analiza, elimina y comprueba.">
+<meta property="og:image" content="https://lastrarteroth.github.io/scour/icono.png">
+<meta name="theme-color" content="#FFFFFF">
 <link rel="icon" type="image/png" href="favicon.png">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@700;800;900&family=IBM+Plex+Mono:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
   :root {
-    --vacio: #0B0C10;
-    --panel: #101217;
-    --tarjeta: #15171D;
-    --filo: #2A2E38;
-    --hueso: #F1ECE8;
-    --acero: #9BA2AF;
-    --rojo: #FF3B47;
-    --brasa: #B5121F;
-    --rosa: #F2959B;
-    --ok: #5BE3A0;
-    --ambar: #FFC65C;
-    --visor-a: #1B0709;
-    --visor-b: #360A11;
-    --visor-filo: #6E1D27;
-    --cartel: "Big Shoulders Display", "Arial Narrow", "Helvetica Neue Condensed", Impact, sans-serif;
-    --consola: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-    --texto: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --ventana: #FFFFFF;
+    --tinta: #111113;
+    --gris: #6E6E73;
+    --gris2: #A1A1A6;
+    --linea: #E5E5EA;
+    --suave: #F5F5F7;
+    --lateral: #F7F7F9;
+    --rojo: #E5281F;
+    --verde: #2E9E5B;
+    --ambar: #C98A1B;
+    --acento: #2F6BFF;
+    --c-app: #6B7A99;
+    --c-datos: #5FAFA8;
+    --c-pref: #9B91E3;
+    --c-cache: #D2AC66;
+    --c-reg: #A9B4CB;
+    --fuente: -apple-system, BlinkMacSystemFont, "SF Pro Text", system-ui, sans-serif;
+    --mono: ui-monospace, "SF Mono", Menlo, monospace;
   }
 
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
     margin: 0;
-    background:
-      radial-gradient(900px 600px at 82% 6%, rgba(255, 59, 71, 0.13), transparent 70%),
-      linear-gradient(rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 100% 56px,
-      linear-gradient(90deg, rgba(255, 255, 255, 0.022) 1px, transparent 1px) 0 0 / 56px 100%,
-      var(--vacio);
-    color: var(--hueso);
-    font-family: var(--texto);
-    font-size: 17px;
-    line-height: 1.6;
+    background: var(--ventana);
+    color: var(--tinta);
+    font-family: var(--fuente);
+    font-size: 16px;
+    line-height: 1.55;
     -webkit-font-smoothing: antialiased;
   }
-  a { color: var(--rosa); text-underline-offset: 3px; }
-  a:hover { color: #fff; }
-  :focus-visible { outline: 2px solid var(--rojo); outline-offset: 3px; }
-  code, pre { font-family: var(--consola); }
+  a { color: inherit; }
+  a:focus-visible, .boton:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 4px; }
+  code { font-family: var(--mono); font-size: .88em; background: var(--suave); padding: 1px 6px; border-radius: 5px; }
+  .ancho { width: min(1120px, 100% - 48px); margin: 0 auto; }
 
-  .ancho { width: min(1160px, 100% - 48px); margin-inline: auto; }
+  /* logotipo: nombre en negrita con el punto rojo sobre la línea base */
+  .logo { display: inline-flex; align-items: baseline; font-weight: 700; letter-spacing: -.04em; line-height: .9; text-decoration: none; }
+  .logo i { display: block; width: .19em; height: .19em; border-radius: 50%; background: var(--rojo); margin-left: .05em; flex: none; }
 
-  /* Rótulos de consola y títulos de cartel */
-  .rotulo {
-    font-family: var(--consola); font-weight: 600; font-size: 12.5px;
-    letter-spacing: 0.16em; text-transform: uppercase; color: var(--rojo); margin: 0;
-  }
-  .cromo {
-    background: linear-gradient(#fff 8%, #C6CED9 55%, #7C8594 100%);
-    -webkit-background-clip: text; background-clip: text; color: transparent;
-    /* El degradado solo pinta dentro de la caja: este aire evita que se corten las tildes de las mayúsculas. */
-    padding-top: 0.16em; margin-top: -0.16em;
-  }
-  h1, h2, h3 { font-family: var(--cartel); text-transform: uppercase; margin: 0; line-height: 0.92; letter-spacing: 0.005em; }
-  h1 { font-weight: 900; font-size: clamp(58px, 9.4vw, 128px); }
-  h2 { font-weight: 900; font-size: clamp(40px, 5.4vw, 68px); }
-  h3 { font-weight: 800; font-size: 30px; line-height: 1; }
-  p { margin: 0; }
-  .parrafo { color: #D9D4D0; max-width: 62ch; }
-  .tenue { color: var(--acero); }
+  /* barra superior */
+  .barra { position: sticky; top: 0; z-index: 5; background: rgba(255,255,255,.88); backdrop-filter: saturate(1.6) blur(14px); -webkit-backdrop-filter: saturate(1.6) blur(14px); border-bottom: 1px solid var(--linea); }
+  .barra .ancho { display: flex; align-items: center; justify-content: space-between; height: 60px; }
+  .barra .logo { font-size: 26px; }
+  .menu { display: flex; gap: 26px; font-size: 14px; font-weight: 500; }
+  .menu a { text-decoration: none; color: var(--gris); }
+  .menu a:hover { color: var(--tinta); }
 
-  /* Placa: dos esquinas cortadas en diagonal */
-  .placa {
-    --c: 14px;
-    background: var(--filo); padding: 1px;
-    clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
-  }
-  .placa > .dentro {
-    height: 100%; background: var(--tarjeta); padding: 26px 26px 28px;
-    clip-path: polygon(var(--c) 0, 100% 0, 100% calc(100% - var(--c)), calc(100% - var(--c)) 100%, 0 100%, 0 var(--c));
-  }
+  /* portada */
+  .portada { padding: 76px 0 84px; }
+  .portada .ancho { display: grid; grid-template-columns: minmax(0, .9fr) minmax(0, 1.2fr); gap: 48px; align-items: center; }
+  .icono-grande { width: 76px; height: 76px; display: block; margin-bottom: 26px; }
+  h1 { font-size: clamp(44px, 6.2vw, 72px); font-weight: 700; letter-spacing: -.045em; line-height: 1; margin: 0; }
+  .bajada { font-size: 19px; color: var(--gris); letter-spacing: -.01em; line-height: 1.45; margin: 20px 0 0; max-width: 30em; }
+  .acciones { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+  .boton { display: inline-flex; align-items: center; height: 40px; padding: 0 20px; border-radius: 9px; font-size: 14.5px; font-weight: 600; text-decoration: none; background: var(--ventana); box-shadow: inset 0 0 0 1px var(--linea); }
+  .boton:hover { background: var(--suave); }
+  .boton.principal { background: var(--tinta); color: #fff; box-shadow: none; }
+  .boton.principal:hover { opacity: .86; }
+  .nota { font-size: 13px; color: var(--gris); margin: 16px 0 0; }
 
-  /* Botones */
-  .boton { display: inline-block; text-decoration: none; }
-  .boton > span {
-    display: block; padding: 14px 24px;
-    font-family: var(--consola); font-weight: 600; font-size: 13px; letter-spacing: 0.12em; text-transform: uppercase;
-    clip-path: polygon(9px 0, 100% 0, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%, 0 9px);
-  }
-  .boton.rojo { filter: drop-shadow(0 0 12px rgba(255, 59, 71, 0.5)); }
-  .boton.rojo > span { background: linear-gradient(var(--rojo), var(--brasa)); color: #fff; }
-  .boton.rojo:hover > span { background: linear-gradient(#FF5560, #C91624); }
-  .boton.acero > span { background: #1D2028; color: var(--hueso); box-shadow: inset 0 0 0 1px #4A515E; }
-  .boton.acero:hover > span { background: #272B35; color: #fff; }
+  /* la ventana de ejemplo: el análisis de una app inventada */
+  .ventana { border-radius: 12px; background: var(--ventana); box-shadow: 0 0 0 1px rgba(0,0,0,.09), 0 24px 60px rgba(17,17,19,.13); overflow: hidden; }
+  .ventana .titulo { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border-bottom: 1px solid var(--linea); background: var(--lateral); }
+  .semaforo { display: flex; gap: 7px; margin-right: 8px; }
+  .semaforo i { width: 11px; height: 11px; border-radius: 50%; background: #FF5F57; }
+  .semaforo i:nth-child(2) { background: #FEBC2E; }
+  .semaforo i:nth-child(3) { background: #28C840; }
+  .ventana .titulo b { font-size: 13px; font-weight: 600; }
+  .ventana .titulo span { font-size: 13px; color: var(--gris); }
+  .cuerpo { padding: 24px 26px 24px; }
+  .ficha { display: grid; grid-template-columns: 60px minmax(0, 1fr) auto; gap: 16px; align-items: start; }
+  .icono-app { width: 60px; height: 60px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: linear-gradient(160deg, #7C6CF0, #3B2FA8); box-shadow: inset 0 0 0 .5px rgba(0,0,0,.12); }
+  .ficha h2 { font-size: 28px; font-weight: 700; letter-spacing: -.035em; line-height: 1.05; margin: 0; }
+  .frase { font-size: 14px; margin: 4px 0 0; letter-spacing: -.005em; }
+  .veredicto { display: flex; gap: 7px; align-items: baseline; font-size: 12.5px; color: var(--gris); margin: 6px 0 0; line-height: 1.45; }
+  .veredicto i { width: 7px; height: 7px; border-radius: 50%; background: var(--verde); flex: none; transform: translateY(-1px); }
+  .peso { text-align: right; }
+  .peso b { display: block; font-size: 30px; font-weight: 600; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .peso b span { color: var(--gris2); }
+  .peso small { display: block; font-size: 12px; color: var(--gris); margin-top: 4px; }
+  .analisis { display: grid; grid-template-columns: 1fr 1fr; gap: 0 22px; margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--linea); }
+  .grupo + .grupo { margin-top: 14px; }
+  .grupo h3 { font-size: 12px; font-weight: 600; color: var(--gris); margin: 0 0 6px; }
+  .grupo dl { margin: 0; }
+  .dato { display: grid; grid-template-columns: 90px minmax(0, 1fr); font-size: 12.5px; line-height: 1.5; }
+  .dato dt { color: var(--gris); }
+  .dato dd { margin: 0; }
+  .huella { margin-top: 22px; }
+  .barra-h { display: flex; gap: 2px; height: 10px; border-radius: 5px; overflow: hidden; background: var(--suave); }
+  .barra-h i { display: block; height: 100%; }
+  .leyenda { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 9px 0 0; padding: 0; list-style: none; font-size: 12px; color: var(--gris); }
+  .leyenda li { display: flex; align-items: center; gap: 6px; }
+  .leyenda i { width: 8px; height: 8px; border-radius: 50%; }
+  .leyenda b { color: var(--tinta); font-weight: 500; font-variant-numeric: tabular-nums; }
+  .pie-ventana { font-size: 12.5px; color: var(--gris); margin: 14px 4px 0; text-align: center; }
 
-  /* Barra superior */
-  header.barra { padding: 22px 0; }
-  header.barra .ancho { display: flex; align-items: center; justify-content: space-between; gap: 20px; }
-  .marca { display: flex; align-items: center; gap: 12px; text-decoration: none; }
-  .ojo {
-    width: 12px; height: 12px; border-radius: 50%; flex: none;
-    background: radial-gradient(circle, #fff 0%, var(--rojo) 45%, #B00D1A 100%);
-    box-shadow: 0 0 12px 2px rgba(255, 59, 71, 0.75);
-  }
-  .marca b { font-family: var(--cartel); font-weight: 900; font-size: 22px; letter-spacing: 0.14em; text-transform: uppercase; }
-  nav.menu { display: flex; gap: 26px; flex-wrap: wrap; }
-  nav.menu a {
-    font-family: var(--consola); font-size: 12.5px; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;
-    color: var(--acero); text-decoration: none;
-  }
-  nav.menu a:hover { color: #fff; }
+  /* secciones */
+  section { padding: 84px 0; border-top: 1px solid var(--linea); }
+  .rotulo { font-size: 13px; font-weight: 600; color: var(--gris); margin: 0 0 10px; }
+  h2.grande { font-size: clamp(30px, 4vw, 44px); font-weight: 700; letter-spacing: -.04em; line-height: 1.05; margin: 0; }
+  .parrafo { font-size: 17px; color: var(--gris); letter-spacing: -.008em; line-height: 1.5; margin: 16px 0 0; max-width: 36em; }
+  .encabezado { margin-bottom: 40px; }
+  .gris-suave { background: var(--lateral); }
 
-  /* Portada */
-  .portada { padding: 46px 0 84px; }
-  .portada .ancho { display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); gap: 56px; align-items: center; }
-  .portada h1 { margin: 12px 0 26px; }
-  .portada .acciones { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 34px; }
-  .portada .nota { margin-top: 22px; font-family: var(--consola); font-size: 12.5px; letter-spacing: 0.04em; color: var(--acero); }
+  /* sellos: hecho con Claude, revisado, aprobado */
+  .sellos { padding: 0; border-top: 0; }
+  .rejilla3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border: 1px solid var(--linea); border-radius: 12px; overflow: hidden; }
+  .sello { padding: 28px 28px 26px; }
+  .sello + .sello { border-left: 1px solid var(--linea); }
+  .sello h3 { font-size: 20px; font-weight: 700; letter-spacing: -.03em; margin: 0 0 8px; }
+  .sello p { font-size: 14.5px; color: var(--gris); margin: 0 0 14px; line-height: 1.5; }
+  .sello a { font-size: 14px; font-weight: 600; text-decoration: none; }
+  .sello a:hover { color: var(--gris); }
+  .sello .glifo { width: 26px; height: 26px; margin-bottom: 14px; display: block; fill: none; stroke: var(--tinta); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .sellos-envoltorio { padding: 0 0 84px; }
 
-  /* El visor: la vista de la máquina */
-  .escena { position: relative; }
-  .reticula { position: absolute; width: 440px; height: 440px; right: -150px; top: -84px; opacity: 0.4; pointer-events: none; }
-  .reticula .gira { transform-origin: 50% 50%; animation: gira 60s linear infinite; }
-  .reticula .gira.reves { animation-direction: reverse; animation-duration: 90s; }
-  @keyframes gira { to { transform: rotate(360deg); } }
+  /* qué hace */
+  .pasos { border-top: 1px solid var(--linea); }
+  .paso { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 0 12px; padding: 24px 0; border-bottom: 1px solid var(--linea); align-items: baseline; }
+  .paso .numero { font-size: 14px; font-weight: 600; color: var(--gris2); font-variant-numeric: tabular-nums; }
+  .paso h3 { font-size: 20px; font-weight: 600; letter-spacing: -.02em; margin: 0; }
+  .paso p { font-size: 15.5px; color: var(--gris); margin: 6px 0 0; max-width: 42em; }
+  .paso .huella { margin-top: 16px; max-width: 520px; }
 
-  .visor {
-    position: relative; padding: 26px 28px 28px; color: #FFEDE9;
-    background: linear-gradient(135deg, var(--visor-a), var(--visor-b));
-    clip-path: polygon(18px 0, 100% 0, 100% calc(100% - 18px), calc(100% - 18px) 100%, 0 100%, 0 18px);
-    box-shadow: inset 0 0 0 1px var(--visor-filo);
-  }
-  .visor::before {
-    content: ""; position: absolute; inset: 0; pointer-events: none;
-    background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.035) 0 1px, transparent 1px 3px);
-  }
-  .visor .esquina { position: absolute; width: 16px; height: 16px; border: 2px solid var(--rojo); }
-  .visor .esquina.a { top: 7px; right: 7px; border-left: 0; border-bottom: 0; }
-  .visor .esquina.b { bottom: 7px; left: 7px; border-right: 0; border-top: 0; }
-  .visor .cabeza { display: flex; gap: 16px; align-items: flex-start; }
-  .visor .icono { width: 62px; height: 62px; flex: none; border-radius: 14px; background: linear-gradient(145deg, #7C6CF2, #3B2FA8); display: grid; place-items: center; }
-  .visor .titulo { display: flex; align-items: center; gap: 8px; font-family: var(--consola); font-weight: 600; font-size: 11.5px; letter-spacing: 0.16em; color: var(--rosa); }
-  .visor .titulo .ojo { width: 8px; height: 8px; }
-  .visor .nombre { font-family: var(--cartel); font-weight: 900; font-size: 44px; line-height: 1; margin: 6px 0 8px; letter-spacing: 0.01em; }
-  .visor .frase { font-weight: 500; font-size: 16px; line-height: 1.4; }
-  .visor .veredicto { display: flex; gap: 9px; margin-top: 8px; font-size: 14px; line-height: 1.45; color: var(--ok); }
-  .visor .veredicto i { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); flex: none; margin-top: 7px; }
-  .visor hr { border: 0; height: 1px; background: var(--visor-filo); margin: 20px 0 18px; }
-  .visor .columnas { display: grid; grid-template-columns: 1fr 1fr; gap: 20px 28px; }
-  .visor h4 { font-family: var(--consola); font-weight: 600; font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--rojo); margin: 0 0 8px; }
-  .visor dl { margin: 0; display: grid; grid-template-columns: 104px 1fr; gap: 5px 10px; font-size: 14px; line-height: 1.4; }
-  .visor dt { font-family: var(--consola); font-size: 12.5px; color: var(--rosa); padding-top: 1px; }
-  .visor dd { margin: 0; }
-  .visor dt, .visor dd { opacity: 0; animation: aparece 0.35s ease-out forwards; animation-delay: calc(0.5s + var(--i, 0) * 0.07s); }
-  @keyframes aparece { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
-  .pie-visor { margin-top: 12px; font-family: var(--consola); font-size: 12px; color: var(--acero); letter-spacing: 0.04em; }
+  /* la guardia */
+  .dos { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr); gap: 64px; align-items: start; }
+  .lista-no { margin: 0; padding: 0; list-style: none; border-top: 1px solid var(--linea); }
+  .lista-no li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; padding: 14px 0; border-bottom: 1px solid var(--linea); font-size: 15px; }
+  .lista-no li:before { content: ""; width: 10px; height: 10px; border-radius: 50%; box-shadow: inset 0 0 0 2px var(--gris2); margin-top: 7px; }
 
-  /* Secciones */
-  section { padding: 84px 0; border-top: 1px solid #1B1E26; }
-  .encabezado { display: grid; gap: 14px; margin-bottom: 44px; }
+  /* cómo se hizo */
+  .cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 34px; }
+  .cifras div { border-radius: 10px; box-shadow: inset 0 0 0 1px var(--linea); padding: 16px 18px; background: var(--ventana); }
+  .cifras b { display: block; font-size: 34px; font-weight: 600; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .cifras span { display: block; font-size: 13px; color: var(--gris); margin-top: 6px; line-height: 1.4; }
+  .linea { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--linea); }
+  .linea li { padding: 18px 0 20px; border-bottom: 1px solid var(--linea); }
+  .cuando { display: block; font-size: 12.5px; font-weight: 600; color: var(--gris); margin-bottom: 3px; }
+  .linea h3 { font-size: 17px; font-weight: 600; letter-spacing: -.015em; margin: 0; }
+  .linea p { font-size: 14.5px; color: var(--gris); margin: 5px 0 0; }
 
-  /* Los tres sellos */
-  .sellos { padding: 0 0 84px; border-top: 0; }
-  .sellos .rejilla { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  .sello .dentro { display: grid; gap: 12px; align-content: start; }
-  .sello h3 { font-size: 38px; }
-  .sello p { font-size: 15.5px; color: #CFCAC6; }
-  .sello a { font-family: var(--consola); font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase; }
-  .sello .marca-sello { width: 34px; height: 34px; }
-
-  /* Pasos */
-  .pasos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 18px; }
-  .paso .dentro { display: grid; gap: 10px; align-content: start; }
-  .paso .numero { font-family: var(--consola); font-weight: 600; font-size: 14px; color: var(--rojo); letter-spacing: 0.1em; }
-  .paso p { font-size: 15.5px; color: #CFCAC6; }
-
-  /* La huella */
-  .huella { margin-top: 6px; }
-  .huella .barra-huella { display: flex; height: 18px; gap: 2px; clip-path: polygon(0 0, 100% 0, 100% calc(100% - 6px), calc(100% - 6px) 100%, 0 100%); }
-  .huella .barra-huella i { display: block; }
-  .huella ul { list-style: none; padding: 0; margin: 12px 0 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--acero); }
-  .huella li { display: flex; align-items: center; gap: 7px; }
-  .huella li i { width: 8px; height: 8px; border-radius: 50%; }
-
-  /* La guardia */
-  .guardia { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; align-items: start; }
-  .lista-no { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; }
-  .lista-no li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; padding: 13px 0; border-bottom: 1px solid #1F222B; font-size: 16px; }
-  .lista-no li::before { content: "×"; font-family: var(--consola); font-weight: 600; color: var(--rojo); font-size: 18px; line-height: 1.4; }
-  .lista-no code { font-size: 14px; color: var(--rosa); }
-
-  /* Cómo se hizo */
-  .cronica { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 56px; align-items: start; }
-  .cifras { display: grid; grid-template-columns: 1fr 1fr; gap: 26px 20px; margin-top: 34px; }
-  .cifras b { display: block; font-family: var(--cartel); font-weight: 900; font-size: 58px; line-height: 0.9; }
-  .cifras span { font-size: 14px; color: var(--acero); }
-  .linea { list-style: none; margin: 0; padding: 0 0 0 26px; border-left: 1px solid var(--visor-filo); display: grid; gap: 30px; }
-  .linea li { position: relative; }
-  .linea li::before { content: ""; position: absolute; left: -31.5px; top: 6px; width: 10px; height: 10px; background: var(--rojo); box-shadow: 0 0 10px rgba(255, 59, 71, 0.7); transform: rotate(45deg); }
-  .linea .cuando { font-family: var(--consola); font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--rosa); }
-  .linea h3 { font-size: 27px; margin: 5px 0 7px; }
-  .linea p { font-size: 15.5px; color: #CFCAC6; max-width: 60ch; }
-
-  /* Revisado */
-  .pruebas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; }
-  .prueba .dentro { display: grid; gap: 10px; align-content: start; }
-  .prueba b.dato { font-family: var(--cartel); font-weight: 900; font-size: 64px; line-height: 0.9; }
-  .prueba p { font-size: 15.5px; color: #CFCAC6; }
-  .prueba ul { margin: 4px 0 0; padding-left: 18px; font-size: 15px; color: #CFCAC6; display: grid; gap: 6px; }
-  .franco { margin-top: 18px; }
-  .franco .dentro { background: #1A1608; }
-  .franco.placa { background: rgba(255, 198, 92, 0.4); }
+  /* revisado */
+  .pruebas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+  .prueba { border-radius: 12px; box-shadow: inset 0 0 0 1px var(--linea); padding: 24px 24px 22px; background: var(--ventana); }
+  .prueba .dato-grande { display: block; font-size: 48px; font-weight: 600; letter-spacing: -.045em; line-height: 1; font-variant-numeric: tabular-nums; }
+  .prueba h3 { font-size: 17px; font-weight: 600; letter-spacing: -.015em; margin: 12px 0 6px; }
+  .prueba p { font-size: 14px; color: var(--gris); margin: 0; line-height: 1.5; }
+  .prueba a { font-weight: 600; }
+  .franco { margin-top: 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px var(--linea); padding: 24px 26px; background: var(--ventana); }
   .franco .rotulo { color: var(--ambar); }
-  .franco ul { margin: 12px 0 0; padding-left: 18px; display: grid; gap: 6px; font-size: 15.5px; color: #E6DDC8; }
+  .franco ul { margin: 0; padding-left: 20px; font-size: 14.5px; color: var(--gris); }
+  .franco li { margin: 6px 0; }
 
-  /* Aprobado */
-  .aprobado .ancho { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 56px; align-items: center; }
-  .estampa {
-    font-family: var(--cartel); font-weight: 900; font-size: clamp(54px, 8vw, 104px); line-height: 0.9; letter-spacing: 0.04em;
-    color: var(--rojo); border: 5px solid var(--rojo); padding: 14px 26px 10px; transform: rotate(-6deg); text-transform: uppercase;
-    text-shadow: 0 0 22px rgba(255, 59, 71, 0.45); box-shadow: 0 0 26px rgba(255, 59, 71, 0.25), inset 0 0 18px rgba(255, 59, 71, 0.18);
-  }
-  .aprobado .quien { font-family: var(--consola); font-size: 13px; letter-spacing: 0.08em; color: var(--acero); margin-top: 16px; text-transform: uppercase; }
+  /* aprobado */
+  .quien { font-size: 13px; color: var(--gris); margin: 18px 0 0; }
 
-  /* Instalar */
-  .instalar { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr); gap: 56px; align-items: start; }
-  .requisitos code { white-space: nowrap; }
-  pre.terminal {
-    margin: 0; padding: 22px 24px; background: #07080A; color: #E9E4E0; font-size: 13.5px; line-height: 1.75; overflow-x: auto;
-    box-shadow: inset 0 0 0 1px var(--filo);
-    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px);
-  }
-  pre.terminal .c { color: #6F7786; }
-  pre.terminal .p { color: var(--rojo); }
-  .requisitos { margin: 18px 0 0; padding-left: 18px; display: grid; gap: 7px; font-size: 16px; color: #D9D4D0; }
+  /* instalar */
+  .terminal { margin: 0; padding: 22px 24px; border-radius: 12px; background: var(--suave); box-shadow: inset 0 0 0 1px var(--linea); font-family: var(--mono); font-size: 13px; line-height: 1.75; overflow-x: auto; color: var(--tinta); }
+  .terminal .p { color: var(--gris2); user-select: none; }
+  .terminal .c { color: var(--gris); }
+  .requisitos { margin: 22px 0 0; padding-left: 20px; color: var(--gris); font-size: 15.5px; }
+  .requisitos li { margin: 6px 0; }
+  .aviso { margin: 22px 0 0; font-size: 15.5px; font-weight: 600; color: var(--ambar); }
 
-  footer { border-top: 1px solid #1B1E26; padding: 40px 0 60px; font-size: 14px; color: var(--acero); }
-  footer .ancho { display: grid; gap: 10px; }
-  footer p { max-width: 86ch; }
+  footer { border-top: 1px solid var(--linea); padding: 40px 0 56px; background: var(--lateral); }
+  footer p { font-size: 13.5px; color: var(--gris); margin: 0 0 8px; max-width: 52em; }
+  footer .logo { font-size: 22px; margin-bottom: 14px; color: var(--tinta); }
 
-  @media (max-width: 920px) {
-    .portada .ancho, .guardia, .cronica, .instalar, .aprobado .ancho { grid-template-columns: 1fr; gap: 40px; }
-    .sellos .rejilla, .pruebas { grid-template-columns: 1fr; }
-    .pasos { grid-template-columns: 1fr; }
-    nav.menu { display: none; }
-    .reticula { display: none; }
-    section { padding: 64px 0; }
-    .estampa { justify-self: start; }
+  @media (max-width: 900px) {
+    .portada { padding: 48px 0 56px; }
+    .portada .ancho, .dos { grid-template-columns: minmax(0, 1fr); gap: 40px; }
+    .rejilla3, .pruebas { grid-template-columns: minmax(0, 1fr); }
+    .sello + .sello { border-left: 0; border-top: 1px solid var(--linea); }
+    section { padding: 56px 0; }
+    .sellos-envoltorio { padding-bottom: 56px; }
+    .menu a:not(:last-child) { display: none; }
   }
-  @media (max-width: 560px) {
-    .visor .columnas { grid-template-columns: 1fr; }
-    .visor .nombre { font-size: 36px; }
-    .cifras b { font-size: 46px; }
+  @media (max-width: 520px) {
+    .ancho { width: calc(100% - 36px); }
+    .cuerpo { padding: 18px 16px; }
+    .ficha { grid-template-columns: 48px minmax(0, 1fr); }
+    .icono-app { width: 48px; height: 48px; border-radius: 11px; }
+    .icono-app svg { width: 24px; height: 24px; }
+    .peso { grid-column: 1 / -1; text-align: left; display: flex; align-items: baseline; gap: 8px; }
+    .peso small { margin: 0; }
+    .analisis { grid-template-columns: minmax(0, 1fr); }
+    .analisis > div + div { margin-top: 14px; }
+    .cifras { grid-template-columns: 1fr 1fr; }
+    .paso { grid-template-columns: 36px minmax(0, 1fr); }
+    .bajada { font-size: 17px; }
   }
-  @media (prefers-reduced-motion: reduce) {
-    html { scroll-behavior: auto; }
-    .reticula .gira { animation: none; }
-    .visor dt, .visor dd { animation: none; opacity: 1; }
-  }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 </style>
 </head>
 <body>
-
 <header class="barra">
   <div class="ancho">
-    <a class="marca" href="#inicio" aria-label="The Eliminator, inicio">
-      <span class="ojo" aria-hidden="true"></span>
-      <b class="cromo">The Eliminator</b>
-    </a>
+    <a class="logo" href="#inicio" aria-label="Scour, inicio">Scour<i aria-hidden="true"></i></a>
     <nav class="menu" aria-label="Secciones">
       <a href="#que-hace">Qué hace</a>
       <a href="#como-se-hizo">Cómo se hizo</a>
       <a href="#revisado">Revisado</a>
       <a href="#instalar">Instalar</a>
-      <a href="https://github.com/LastrarterotH/the-eliminator">GitHub</a>
+      <a href="https://github.com/LastrarterotH/scour">GitHub</a>
     </nav>
   </div>
 </header>
 
 <main id="inicio">
-
   <div class="portada">
     <div class="ancho">
       <div>
-        <p class="rotulo">Desinstalador para macOS</p>
-        <h1 class="cromo">Elige el objetivo.</h1>
-        <p class="parrafo">The Eliminator analiza cada app antes de tocarla: te dice quién la hizo, de dónde viene y qué hace en tu Mac. Después la quita completa, vuelve a buscar para confirmar que no quedó nada y deja registro de cada acción.</p>
+        <img class="icono-grande" src="icono.png" alt="Ícono de Scour: tres pasadas de escoba y un punto rojo" width="76" height="76">
+        <h1>Elige una app.</h1>
+        <p class="bajada">Scour la analiza antes de tocarla: te dice quién la hizo, de dónde viene y qué hace en tu Mac. Después encuentra todo lo que dejó, la quita sin dejar rastro, vuelve a buscar para confirmar y guarda un registro de cada acción.</p>
         <div class="acciones">
-          <a class="boton rojo" href="https://github.com/LastrarterotH/the-eliminator"><span>Ver el código en GitHub</span></a>
-          <a class="boton acero" href="#instalar"><span>Cómo instalarla</span></a>
+          <a class="boton principal" href="https://github.com/LastrarterotH/scour">Ver el código en GitHub</a>
+          <a class="boton" href="#instalar">Cómo instalarla</a>
         </div>
-        <p class="nota">macOS 14 o posterior. Apple Silicon. Dominio público.</p>
+        <p class="nota">Desinstalador para macOS 14 o posterior. Apple Silicon. Dominio público.</p>
       </div>
-
-      <div class="escena">
-        <svg class="reticula" viewBox="0 0 440 440" fill="none" aria-hidden="true">
-          <g class="gira" stroke="#FF3B47" stroke-width="2" stroke-linecap="round">
-            <path d="M220 20 A200 200 0 0 1 392 118"/><path d="M420 220 A200 200 0 0 1 322 392"/>
-            <path d="M220 420 A200 200 0 0 1 48 322"/><path d="M20 220 A200 200 0 0 1 118 48"/>
-          </g>
-          <g class="gira reves" stroke="#FF3B47" stroke-width="1" opacity="0.6">
-            <path d="M220 70 A150 150 0 0 1 362 172"/><path d="M350 295 A150 150 0 0 1 145 350"/><path d="M78 268 A150 150 0 0 1 150 87"/>
-          </g>
-          <g stroke="#FF3B47" stroke-width="1.5" opacity="0.7">
-            <path d="M220 0 V180"/><path d="M220 260 V440"/><path d="M0 220 H180"/><path d="M260 220 H440"/>
-          </g>
-        </svg>
-
-        <div class="visor" role="img" aria-label="Ejemplo del panel de análisis: una app inventada llamada Fantasma, con su creador, origen, permisos e historia.">
-          <span class="esquina a"></span><span class="esquina b"></span>
-          <div class="cabeza">
-            <div class="icono" aria-hidden="true">
-              <svg width="34" height="36" viewBox="0 0 34 36" fill="#fff"><path d="M17 1C8.7 1 3 7 3 15v19l4.7-3.6L12.3 34 17 30.4 21.7 34l4.6-3.6L31 34V15C31 7 25.3 1 17 1Zm-5 12a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 12 13Zm10 0a2.6 2.6 0 1 1 0 5.2A2.6 2.6 0 0 1 22 13Z"/></svg>
-            </div>
-            <div>
-              <div class="titulo"><span class="ojo"></span>ANÁLISIS DEL OBJETIVO</div>
-              <div class="nombre">Fantasma</div>
-              <div class="frase">Una app de música hecha por Acme Audio AB (Suecia).</div>
-              <div class="veredicto"><i></i><span>Creador identificado ante Apple, y Apple revisó esta versión en busca de software malicioso.</span></div>
-            </div>
+      <div>
+        <div class="ventana" role="img" aria-label="Ejemplo del análisis de una app: una app inventada llamada Fantasma, con su creador, origen, permisos, historia y lo que dejó en el Mac.">
+          <div class="titulo">
+            <span class="semaforo" aria-hidden="true"><i></i><i></i><i></i></span>
+            <b>Fantasma</b><span>/Applications</span>
           </div>
-          <hr>
-          <div class="columnas">
-            <div>
-              <h4>Quién la hizo</h4>
-              <dl>
-                <dt style="--i:0">Creador</dt><dd style="--i:0">Acme Audio AB (comprobado por su firma)</dd>
-                <dt style="--i:1">País</dt><dd style="--i:1">Suecia</dd>
-                <dt style="--i:2">Origen</dt><dd style="--i:2">Fuera del App Store, revisada por Apple</dd>
-              </dl>
+          <div class="cuerpo">
+            <div class="ficha">
+              <div class="icono-app" aria-hidden="true">
+                <svg width="30" height="30" viewBox="0 0 30 30"><path d="M15 4c-5 0-8.5 3.6-8.5 8.6V26l2.8-2.2 2.9 2.2 2.8-2.2 2.8 2.2 2.9-2.2 2.8 2.2V12.6C23.5 7.6 20 4 15 4Z" fill="#fff"/><circle cx="11.6" cy="13" r="1.8" fill="#3B2FA8"/><circle cx="18.4" cy="13" r="1.8" fill="#3B2FA8"/></svg>
+              </div>
+              <div>
+                <h2>Fantasma</h2>
+                <p class="frase">Una app de música hecha por Acme Audio AB (Suecia).</p>
+                <p class="veredicto"><i></i><span>Creador identificado ante Apple, y Apple revisó esta versión en busca de software malicioso.</span></p>
+              </div>
+              <div class="peso"><b>1,42<span> GB</span></b><small>marcado para quitar</small></div>
             </div>
-            <div>
-              <h4>Qué es</h4>
-              <dl>
-                <dt style="--i:3">Categoría</dt><dd style="--i:3">Música</dd>
-                <dt style="--i:4">Hecha con</dt><dd style="--i:4">Chromium integrado</dd>
-                <dt style="--i:5">Procesador</dt><dd style="--i:5">Apple Silicon</dd>
-              </dl>
+            <div class="analisis">
+              <div>
+                <div class="grupo"><h3>Quién la hizo</h3><dl>
+                  <div class="dato"><dt>Creador</dt><dd>Acme Audio AB (comprobado por su firma)</dd></div>
+                  <div class="dato"><dt>País</dt><dd>Suecia</dd></div>
+                  <div class="dato"><dt>Origen</dt><dd>Fuera del App Store, revisada por Apple</dd></div>
+                </dl></div>
+                <div class="grupo"><h3>Qué hace en tu Mac</h3><dl>
+                  <div class="dato"><dt>Ahora</dt><dd>Abierta</dd></div>
+                  <div class="dato"><dt>Arranque</dt><dd>2 servicios que arrancan solos</dd></div>
+                  <div class="dato"><dt>Puede pedir</dt><dd>Micrófono, Bluetooth, Red local</dd></div>
+                  <div class="dato"><dt>Ya tiene</dt><dd>Micrófono</dd></div>
+                </dl></div>
+              </div>
+              <div>
+                <div class="grupo"><h3>Qué es</h3><dl>
+                  <div class="dato"><dt>Categoría</dt><dd>Música</dd></div>
+                  <div class="dato"><dt>Hecha con</dt><dd>Chromium integrado</dd></div>
+                  <div class="dato"><dt>Versión</dt><dd>4.2.1, firmada el 12 nov 2026</dd></div>
+                </dl></div>
+                <div class="grupo"><h3>Historia</h3><dl>
+                  <div class="dato"><dt>Instalada</dt><dd>30 ago 2026</dd></div>
+                  <div class="dato"><dt>Último uso</dt><dd>2 oct 2026 (hace 2 meses)</dd></div>
+                  <div class="dato"><dt>Veces abierta</dt><dd>4</dd></div>
+                </dl></div>
+              </div>
             </div>
-            <div>
-              <h4>Qué hace en tu Mac</h4>
-              <dl>
-                <dt style="--i:6">Arranque</dt><dd style="--i:6">2 servicios que arrancan solos</dd>
-                <dt style="--i:7">Puede pedir</dt><dd style="--i:7">Micrófono, Bluetooth, Red local</dd>
-                <dt style="--i:8">Ya tiene</dt><dd style="--i:8">Micrófono</dd>
-              </dl>
-            </div>
-            <div>
-              <h4>Historia</h4>
-              <dl>
-                <dt style="--i:9">Instalada</dt><dd style="--i:9">30 ago 2026</dd>
-                <dt style="--i:10">Último uso</dt><dd style="--i:10">2 oct 2026 (hace 2 meses)</dd>
-                <dt style="--i:11">Veces abierta</dt><dd style="--i:11">4</dd>
-              </dl>
+            <div class="huella">
+              <div class="barra-h"><i style="flex:24;background:var(--c-app)"></i><i style="flex:58;background:var(--c-datos)"></i><i style="flex:5;background:var(--c-pref)"></i><i style="flex:9;background:var(--c-cache)"></i><i style="flex:4;background:var(--c-reg)"></i></div>
+              <ul class="leyenda">
+                <li><i style="background:var(--c-app)"></i>Aplicación <b>341 MB</b></li>
+                <li><i style="background:var(--c-datos)"></i>Datos y soporte <b>824 MB</b></li>
+                <li><i style="background:var(--c-pref)"></i>Preferencias <b>71 MB</b></li>
+                <li><i style="background:var(--c-cache)"></i>Cachés <b>128 MB</b></li>
+                <li><i style="background:var(--c-reg)"></i>Registros <b>57 MB</b></li>
+              </ul>
             </div>
           </div>
         </div>
-        <p class="pie-visor">Así se ve el análisis. La app del ejemplo es inventada.</p>
+        <p class="pie-ventana">Así se ve el análisis. La app del ejemplo es inventada.</p>
       </div>
     </div>
   </div>
 
-  <section class="sellos" aria-label="Hecho con Claude, revisado y aprobado">
-    <div class="ancho rejilla">
-      <div class="placa sello"><div class="dentro">
-        <svg class="marca-sello" viewBox="0 0 34 34" fill="none" stroke="#FF3B47" stroke-width="2.5" aria-hidden="true"><path d="M5 9 17 3l12 6v8c0 7-5 12-12 14C10 29 5 24 5 17Z"/><path d="m11 17 4.5 4.5L23 13"/></svg>
-        <h3 class="cromo">Hecho con Claude</h3>
-        <p>La diseñó, programó y probó Claude, el modelo de Anthropic, trabajando en Claude Code y conversando en español. Una persona pidió, probó y decidió. No escribió una línea de código.</p>
-        <a href="#como-se-hizo">Cómo se hizo</a>
-      </div></div>
-      <div class="placa sello"><div class="dentro">
-        <svg class="marca-sello" viewBox="0 0 34 34" fill="none" stroke="#FF3B47" stroke-width="2.5" aria-hidden="true"><circle cx="15" cy="15" r="10"/><path d="m22.5 22.5 8 8"/><path d="m10.5 15 3.2 3.2 5.8-6"/></svg>
-        <h3 class="cromo">Revisado</h3>
-        <p>Pasa 125 pruebas automáticas. Otra instancia de Claude la revisó en cuatro pasadas: encontró 8 problemas, se corrigieron y no quedó nada grave abierto. No es una auditoría hecha por personas.</p>
-        <a href="#revisado">Qué se revisó</a>
-      </div></div>
-      <div class="placa sello"><div class="dentro">
-        <svg class="marca-sello" viewBox="0 0 34 34" fill="none" stroke="#FF3B47" stroke-width="2.5" aria-hidden="true"><circle cx="17" cy="17" r="13"/><path d="M17 0v9M17 25v9M0 17h9M25 17h9"/></svg>
-        <h3 class="cromo">Aprobado</h3>
-        <p>Por la persona que la pidió, después de usarla en su propio Mac: 7 apps eliminadas, 9,6 GB liberados y la comprobación final limpia en todas.</p>
-        <a href="#aprobado">Quién la aprobó</a>
-      </div></div>
+  <div class="sellos">
+    <div class="ancho sellos-envoltorio" style="padding-top:0">
+      <div class="rejilla3" role="group" aria-label="Hecho con Claude, revisado y aprobado">
+        <div class="sello">
+          <svg class="glifo" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v4M13 19v4M3 13h4M19 13h4M6 6l2.8 2.8M17.2 17.2 20 20M20 6l-2.8 2.8M8.8 17.2 6 20"/></svg>
+          <h3>Hecho con Claude</h3>
+          <p>La diseñó, programó y probó Claude, el modelo de Anthropic, trabajando en Claude Code y conversando en español. Una persona pidió, probó y decidió. No escribió una línea de código.</p>
+          <a href="#como-se-hizo">Cómo se hizo</a>
+        </div>
+        <div class="sello">
+          <svg class="glifo" viewBox="0 0 26 26" aria-hidden="true"><circle cx="11.5" cy="11.5" r="7.5"/><path d="m17 17 6 6"/><path d="m8.2 11.5 2.4 2.4 4.4-4.6"/></svg>
+          <h3>Revisado</h3>
+          <p>Pasa 138 pruebas automáticas. Otra instancia de Claude la revisó en cuatro pasadas: encontró 8 problemas, se corrigieron y no quedó nada grave abierto. No es una auditoría hecha por personas.</p>
+          <a href="#revisado">Qué se revisó</a>
+        </div>
+        <div class="sello">
+          <svg class="glifo" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3 4.5 6.5V13c0 5 3.6 8.4 8.5 10 4.9-1.6 8.5-5 8.5-10V6.5Z"/><path d="m9 13 3 3 5-5.5"/></svg>
+          <h3>Aprobado</h3>
+          <p>Por la persona que la pidió, después de usarla en su propio Mac: 7 apps eliminadas, 9,6 GB liberados y la comprobación final limpia en todas.</p>
+          <a href="#aprobado">Quién la aprobó</a>
+        </div>
+      </div>
     </div>
-  </section>
+  </div>
 
   <section id="que-hace">
     <div class="ancho">
       <div class="encabezado">
         <p class="rotulo">Qué hace</p>
-        <h2 class="cromo">Cuatro pasos y no queda nada.</h2>
+        <h2 class="grande">Cuatro pasos y no queda nada.</h2>
       </div>
       <div class="pasos">
-        <div class="placa paso"><div class="dentro">
+        <div class="paso">
           <span class="numero">01</span>
-          <h3>Fija el objetivo</h3>
-          <p>Eliges la app en la lista o la buscas en el disco. Una mira se cierra sobre ella.</p>
-        </div></div>
-        <div class="placa paso"><div class="dentro">
-          <span class="numero">02</span>
-          <h3>La analiza</h3>
-          <p>Lee su firma sin abrirla. El nombre del creador y su país salen del certificado que Apple le dio, así que distingue lo comprobado de lo que la app solo dice de sí misma. También muestra qué permisos puede pedir, cuáles ya tiene y cuánto la usas.</p>
-        </div></div>
-        <div class="placa paso"><div class="dentro">
-          <span class="numero">03</span>
-          <h3>Rastrea lo que dejó</h3>
-          <p>Datos, preferencias, cachés, registros, servicios de arranque, ayudantes con privilegios, el ícono del Dock y las llaves del llavero. Marca solo lo que es de la app sin duda. Lo dudoso y lo que comparte con otras apps del mismo fabricante queda sin marcar.</p>
-          <div class="huella" aria-hidden="true">
-            <div class="barra-huella">
-              <i style="flex:24;background:#FF3B47"></i><i style="flex:58;background:#FF7A2F"></i><i style="flex:5;background:#FFB627"></i><i style="flex:9;background:#FFE39A"></i><i style="flex:4;background:#8D96A6"></i>
-            </div>
-            <ul>
-              <li><i style="background:#FF3B47"></i>Aplicación</li>
-              <li><i style="background:#FF7A2F"></i>Datos y soporte</li>
-              <li><i style="background:#FFB627"></i>Preferencias</li>
-              <li><i style="background:#FFE39A"></i>Cachés</li>
-              <li><i style="background:#8D96A6"></i>Registros</li>
-            </ul>
+          <div>
+            <h3>Elígela en la lista</h3>
+            <p>La buscas en la lista de la izquierda, la arrastras a la ventana o la eliges desde cualquier carpeta del disco.</p>
           </div>
-        </div></div>
-        <div class="placa paso"><div class="dentro">
+        </div>
+        <div class="paso">
+          <span class="numero">02</span>
+          <div>
+            <h3>Mira quién la hizo y qué hace</h3>
+            <p>Lee su firma sin abrirla. El nombre del creador y su país salen del certificado que Apple le dio, así que distingue lo comprobado de lo que la app solo dice de sí misma. También muestra qué permisos puede pedir, cuáles ya tiene y cuánto la usas.</p>
+          </div>
+        </div>
+        <div class="paso">
+          <span class="numero">03</span>
+          <div>
+            <h3>Revisa lo que dejó</h3>
+            <p>Datos, preferencias, cachés, registros, servicios de arranque, ayudantes con privilegios, el ícono del Dock y las llaves del llavero, cada cosa con su motivo. Marca solo lo que es de la app sin duda. Lo dudoso y lo que comparte con otras apps del mismo fabricante queda sin marcar.</p>
+          </div>
+        </div>
+        <div class="paso">
           <span class="numero">04</span>
-          <h3>Elimina y comprueba</h3>
-          <p>A la Papelera, para poder arrepentirte, o con borrado definitivo. Pide la contraseña de administrador una sola vez. Al terminar hace una segunda búsqueda y guarda un registro legible de todo lo que hizo y de lo que no pudo hacer.</p>
-        </div></div>
+          <div>
+            <h3>Elimínala y comprueba</h3>
+            <p>A la Papelera, para poder arrepentirte, o con borrado definitivo. Pide la contraseña de administrador una sola vez. Al terminar hace una segunda búsqueda y guarda un registro legible de todo lo que hizo y de lo que no pudo hacer.</p>
+          </div>
+        </div>
       </div>
     </div>
   </section>
 
-  <section id="guardia">
-    <div class="ancho guardia">
-      <div class="encabezado" style="margin-bottom:0">
+  <section id="guardia" class="gris-suave">
+    <div class="ancho dos">
+      <div>
         <p class="rotulo">La guardia</p>
-        <h2 class="cromo">Lo que nunca toca.</h2>
+        <h2 class="grande">Lo que nunca toca.</h2>
         <p class="parrafo">Un desinstalador se equivoca borrando de más. Por eso la primera pieza que se escribió no fue la que borra, sino la que se niega a borrar. Cada ruta pasa dos veces por ella: cuando se encuentra y justo antes de quitarla.</p>
       </div>
       <ul class="lista-no">
@@ -451,18 +379,16 @@
   </section>
 
   <section id="como-se-hizo">
-    <div class="ancho cronica">
+    <div class="ancho dos">
       <div>
-        <div class="encabezado" style="margin-bottom:0">
-          <p class="rotulo">Cómo se hizo</p>
-          <h2 class="cromo">Dos días de conversación.</h2>
-          <p class="parrafo">No hubo un documento de requisitos. Hubo un pedido de una frase y, después, correcciones dichas en voz alta: "ponle este nombre", "que diga quién la hizo", "más carácter". Claude propuso, programó, probó y mostró. La persona miró, usó y decidió.</p>
-        </div>
+        <p class="rotulo">Cómo se hizo</p>
+        <h2 class="grande">Unos días de conversación.</h2>
+        <p class="parrafo">No hubo un documento de requisitos. Hubo un pedido de una frase y, después, correcciones dichas en voz alta: "ponle este nombre", "que diga quién la hizo", "más claro". Claude propuso, programó, probó y mostró. La persona miró, usó y decidió.</p>
         <div class="cifras">
-          <div><b class="cromo">2</b><span>días, del pedido a la versión publicada</span></div>
-          <div><b class="cromo">4.906</b><span>líneas de Swift en la app</span></div>
-          <div><b class="cromo">125</b><span>pruebas automáticas del núcleo</span></div>
-          <div><b class="cromo">0</b><span>dependencias externas: solo lo que trae macOS</span></div>
+          <div><b>2</b><span>días, del pedido a la primera versión publicada</span></div>
+          <div><b>5.489</b><span>líneas de Swift en la app</span></div>
+          <div><b>138</b><span>pruebas automáticas del núcleo</span></div>
+          <div><b>0</b><span>dependencias externas: solo lo que trae macOS</span></div>
         </div>
       </div>
       <ol class="linea">
@@ -488,11 +414,6 @@
         </li>
         <li>
           <span class="cuando">Día 2</span>
-          <h3>El nombre y el ojo</h3>
-          <p>Llegó el nombre, un guiño al cine de máquinas implacables, y con él un ícono. El primer intento era un lente rojo redondo y se parecía a la computadora de otra película, así que se descartó y se rehízo.</p>
-        </li>
-        <li>
-          <span class="cuando">Día 2</span>
           <h3>Saber qué es antes de eliminarlo</h3>
           <p>Se sumó el análisis: leer el certificado de cada app para saber quién la firmó, y separar siempre lo comprobado de lo que la app declara. Se afinó mirando los resultados con apps reales.</p>
         </li>
@@ -506,35 +427,40 @@
           <h3>La prueba que falló</h3>
           <p>Faltaba ver ese paso con una contraseña de verdad. El borrado definitivo salió bien. Mandar a la Papelera, no: macOS no deja que un proceso de administrador entre a la Papelera de nadie, y eso ninguna prueba automática lo podía mostrar. La app avisó y no tocó nada. Se corrigió y se repitió hasta que salió completa.</p>
         </li>
+        <li>
+          <span class="cuando">Tres días después</span>
+          <h3>Un nombre nuevo y una cara clara</h3>
+          <p>La primera versión se llamaba distinto y tenía una ventana oscura, de acero y rojo. Se rehízo con el nombre Scour, una ventana blanca de un solo acento y un ícono nuevo, tres pasadas de escoba con un punto rojo. El cambio de nombre llegó hasta las carpetas internas del paso de administrador, así que ese cambio pasó por su propia revisión de seguridad. Los registros de eliminaciones anteriores se trasladan solos a la carpeta nueva, sin pisar nada.</p>
+        </li>
       </ol>
     </div>
   </section>
 
-  <section id="revisado">
+  <section id="revisado" class="gris-suave">
     <div class="ancho">
       <div class="encabezado">
         <p class="rotulo">Revisado</p>
-        <h2 class="cromo">Qué respalda esa palabra.</h2>
+        <h2 class="grande">Qué respalda esa palabra.</h2>
         <p class="parrafo">"Revisado" no vale nada si no dice quién revisó y qué encontró. Esto es exactamente lo que hay.</p>
       </div>
       <div class="pruebas">
-        <div class="placa prueba"><div class="dentro">
-          <b class="dato cromo">125</b>
+        <div class="prueba">
+          <b class="dato-grande">138</b>
           <h3>Pruebas automáticas</h3>
           <p>Corren en segundos con <code>./probar.sh</code> y cubren la guardia, el reconocimiento de qué es de cada app, lo que corre como administrador, el análisis de firmas y la eliminación completa en los dos modos. 35 nacieron de la revisión y de las pruebas con contraseña real: cada una reproduce un problema encontrado.</p>
-        </div></div>
-        <div class="placa prueba"><div class="dentro">
-          <b class="dato cromo">8</b>
+        </div>
+        <div class="prueba">
+          <b class="dato-grande">8</b>
           <h3>Hallazgos, todos atendidos</h3>
-          <p>Otra instancia de Claude, sin poder modificar nada, buscó cómo hacerla borrar lo que no debe. Encontró 8 problemas, 3 de ellos graves: una vía para ganar permisos de administrador, carpetas con otras apps adentro y apps hechas para engañar. Se corrigieron en cuatro pasadas y la última no dejó nada grave abierto. No es una auditoría hecha por personas. <a href="https://github.com/LastrarterotH/the-eliminator/blob/main/REVISION.md">Informe completo</a>.</p>
-        </div></div>
-        <div class="placa prueba"><div class="dentro">
-          <b class="dato cromo">7</b>
+          <p>Otra instancia de Claude, sin poder modificar nada, buscó cómo hacerla borrar lo que no debe. Encontró 8 problemas, 3 de ellos graves: una vía para ganar permisos de administrador, carpetas con otras apps adentro y apps hechas para engañar. Se corrigieron en cuatro pasadas y la última no dejó nada grave abierto. No es una auditoría hecha por personas. <a href="https://github.com/LastrarterotH/scour/blob/main/REVISION.md">Informe completo</a>.</p>
+        </div>
+        <div class="prueba">
+          <b class="dato-grande">7</b>
           <h3>Eliminaciones reales</h3>
           <p>Hechas por la persona que la pidió, en su propio Mac y antes de la revisión: 9,6 GB en total. Dos necesitaron contraseña de administrador. En las siete, la segunda búsqueda no encontró nada más.</p>
-        </div></div>
+        </div>
       </div>
-      <div class="placa franco"><div class="dentro">
+      <div class="franco">
         <p class="rotulo">Lo que no está probado</p>
         <ul>
           <li>El paso con contraseña de administrador se reescribió durante la revisión. Con permisos reales se probó en los dos modos, pero solo con una app de prueba y con archivos en <code>/Library</code>. Con esta versión todavía no se eliminó una app real instalada en <code>/Applications</code> que necesite contraseña.</li>
@@ -543,57 +469,49 @@
           <li>No se probó en uso real con apps del Mac App Store ni la quita del ícono del Dock: solo con pruebas automáticas.</li>
           <li>No busca restos de apps que ya habías desinstalado antes, ni desinstala apps de Apple ni herramientas de terminal.</li>
         </ul>
-      </div></div>
+      </div>
     </div>
   </section>
 
   <section id="aprobado" class="aprobado">
     <div class="ancho">
-      <div class="estampa" aria-hidden="true">Aprobado</div>
-      <div>
-        <p class="rotulo">Aprobado</p>
-        <h2 class="cromo" style="margin-bottom:18px">Por quien la pidió.</h2>
-        <p class="parrafo">No es un sello de Apple ni de Anthropic. Tampoco es Claude aprobándose a sí mismo. Es el visto bueno de la persona que la pidió: la usó en su Mac, eliminó con ella las apps que quería sacar, revisó los registros y dijo que cumple lo que pidió. No la programó, así que no firma como autora.</p>
-        <p class="quien">5 de diciembre de 2026</p>
-      </div>
+      <p class="rotulo">Aprobado</p>
+      <h2 class="grande">Por quien la pidió.</h2>
+      <p class="parrafo">No es un sello de Apple ni de Anthropic. Tampoco es Claude aprobándose a sí mismo. Es el visto bueno de la persona que la pidió: la usó en su Mac, eliminó con ella las apps que quería sacar, revisó los registros y dijo que cumple lo que pidió. No la programó, así que no firma como autora.</p>
+      <p class="quien">5 de diciembre de 2026</p>
     </div>
   </section>
 
-  <section id="instalar">
-    <div class="ancho instalar">
+  <section id="instalar" class="gris-suave">
+    <div class="ancho dos">
       <div>
-        <div class="encabezado" style="margin-bottom:0">
-          <p class="rotulo">Instalar</p>
-          <h2 class="cromo">Compílala en tu Mac.</h2>
-          <p class="parrafo">No hay descarga lista: el código está a la vista y lo compilas tú. Así sabes exactamente qué estás ejecutando.</p>
-        </div>
+        <p class="rotulo">Instalar</p>
+        <h2 class="grande">Compílala en tu Mac.</h2>
+        <p class="parrafo">No hay descarga lista: el código está a la vista y lo compilas tú. Así sabes exactamente qué estás ejecutando.</p>
         <ul class="requisitos">
           <li>macOS 14 o posterior, con Apple Silicon.</li>
           <li>Las herramientas de línea de comandos de Apple: <code>xcode-select --install</code>.</li>
-          <li>Al abrirla, dale "Acceso total al disco" en Privacidad y seguridad. Sin eso macOS le esconde parte de los datos de otras apps.</li>
+          <li>Al abrirla, dale "Acceso total al disco" a Scour en Privacidad y seguridad. Sin eso macOS le esconde parte de los datos de otras apps.</li>
         </ul>
-        <p class="parrafo" style="margin-top:20px;color:var(--ambar)">Borra archivos de verdad. Empieza con una app chica y en modo Papelera.</p>
+        <p class="aviso">Borra archivos de verdad. Empieza con una app chica y en modo Papelera.</p>
       </div>
-      <pre class="terminal"><span class="p">$</span> git clone https://github.com/LastrarterotH/the-eliminator.git
-<span class="p">$</span> cd the-eliminator
-<span class="p">$</span> ./probar.sh   <span class="c"># opcional: corre las 125 pruebas</span>
+      <pre class="terminal"><span class="p">$</span> git clone https://github.com/LastrarterotH/scour.git
+<span class="p">$</span> cd scour
+<span class="p">$</span> ./probar.sh   <span class="c"># opcional: corre las 138 pruebas</span>
 <span class="p">$</span> ./build.sh    <span class="c"># compila e instala en /Applications</span>
-
 <span class="c"># también funciona desde la terminal, solo leyendo:</span>
-<span class="p">$</span> cd "/Applications/The Eliminator.app/Contents/MacOS"
-<span class="p">$</span> "./The Eliminator" --analizar Spotify</pre>
+<span class="p">$</span> cd /Applications/Scour.app/Contents/MacOS
+<span class="p">$</span> ./Scour --analizar Fantasma</pre>
     </div>
   </section>
-
 </main>
 
 <footer>
   <div class="ancho">
-    <p>Hecho con Claude Code. The Eliminator no es un producto de Anthropic ni cuenta con su respaldo.</p>
-    <p>El nombre y el aspecto son un homenaje al cine de máquinas implacables. No está afiliado a ninguna película ni a sus dueños, y no usa sus personajes, logos ni tipografías.</p>
-    <p>El código es de dominio público (<a href="https://github.com/LastrarterotH/the-eliminator/blob/main/LICENSE">Unlicense</a>): cópialo, cámbialo o véndelo, sin pedir permiso ni nombrar a nadie. Se entrega tal cual, sin garantía: úsalo bajo tu propia responsabilidad.</p>
+    <a class="logo" href="#inicio" aria-label="Scour, inicio">Scour<i aria-hidden="true"></i></a>
+    <p>Hecho con Claude Code. Scour no es un producto de Anthropic ni cuenta con su respaldo.</p>
+    <p>El código es de dominio público (<a href="https://github.com/LastrarterotH/scour/blob/main/LICENSE">Unlicense</a>): cópialo, cámbialo o véndelo, sin pedir permiso ni nombrar a nadie. Se entrega tal cual, sin garantía: úsalo bajo tu propia responsabilidad.</p>
   </div>
 </footer>
-
 </body>
 </html>

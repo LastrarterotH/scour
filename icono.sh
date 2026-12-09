@@ -20,7 +20,10 @@ for t in 16 32 128 256 512; do
     sips -z $doble $doble .build/icono-1024.png --out ".build/icono.iconset/icon_${t}x${t}@2x.png" >/dev/null
 done
 mkdir -p docs
-sips -z 512 512 .build/icono-1024.png --out docs/icono.png >/dev/null
-sips -z 64 64 .build/icono-1024.png --out docs/favicon.png >/dev/null
+# Para la web se recorta la caja central de 824 (sin el margen de 100/1024 de la
+# cuadrícula de macOS): allí el margen solo achica el dibujo. AppIcon.icns lo conserva.
+sips -c 824 824 .build/icono-1024.png --out .build/icono-web.png >/dev/null
+sips -z 512 512 .build/icono-web.png --out docs/icono.png >/dev/null
+sips -z 64 64 .build/icono-web.png --out docs/favicon.png >/dev/null
 iconutil -c icns .build/icono.iconset -o AppIcon.icns
 echo "Ícono listo: AppIcon.icns"

@@ -1,6 +1,10 @@
 # Revisión de seguridad
 
-Este documento cuenta qué se revisó antes de publicar The Eliminator, qué se encontró y qué se hizo con cada cosa.
+> **Nota del 8 de diciembre de 2026:** la app cambió de nombre. Antes se llamaba The Eliminator y ahora se llama Scour.
+> Las pasadas de abajo se hicieron cuando aún tenía el nombre viejo; en el texto se la nombra como Scour para que se lea de corrido.
+> La última sección, "Revisión del cambio de nombre interno", cuenta qué se revisó al cambiar el nombre en el código.
+
+Este documento cuenta qué se revisó antes de publicar Scour, qué se encontró y qué se hizo con cada cosa.
 Está escrito para que se pueda comprobar, no para tranquilizar.
 
 ## Quién revisó y cómo
@@ -133,3 +137,35 @@ Lo que sigue abierto, según la última pasada y según lo que no se pudo probar
 - **Si el administrador tiene que quitar algo dentro de una carpeta que macOS protege por privacidad** (Documentos, Escritorio,
   los contenedores de otras apps), macOS puede impedírselo. La app lo avisa y no borra nada.
 - **Se probó en un solo Mac** (macOS 26, Apple Silicon).
+
+## Revisión del cambio de nombre interno
+
+Al pasar de The Eliminator a Scour cambiaron los nombres internos que usa el paso de administrador: el prefijo de la carpeta de
+entrega en `/Users/Shared`, el molde de la carpeta temporal del administrador y la etiqueta de la cola de trabajo. Todo salió de un solo valor,
+`Marca.prefijoInterno`. Como el ayudante que corre como administrador decide con ese prefijo qué carpeta acepta, el cambio se
+revisó aparte, el 8 de diciembre de 2026.
+
+- **Quién y cómo:** otra instancia de Claude (modelo Opus), en solo lectura: no modificó código, no hizo commits y no ejecutó nada como
+  administrador. Leyó el diff del cambio, los archivos completos del administrador y de la guardia, y todos los usos del prefijo en el
+  código y en las pruebas. No corrió las pruebas automáticas: lo que dice de ellas sale de leerlas.
+- **Qué comprobó:**
+  - El administrador acepta la misma forma de rutas con otro texto. Los destinos nuevos y los viejos son conjuntos distintos: lo viejo
+    ya no se acepta, y una prueba lo comprueba.
+  - Nada cambió en el resto de la validación: rechazo de `.` y `..`, apertura pieza por pieza sin seguir enlaces, carpeta final del
+    usuario y sin escritura de grupo ni de otros, y movimiento sin sobrescribir.
+  - El molde de la carpeta temporal conserva carpeta y aleatoriedad. `/private/var/root` solo la puede usar el administrador, así que
+    conocer el prefijo no da nada.
+  - El prefijo no se puede cambiar desde el entorno ni desde el archivo del pedido: es un valor fijo del código, y el lado del usuario y
+    el del administrador ejecutan el mismo programa (lo garantiza la comprobación de identidad antes de ejecutarlo).
+  - Ambos lados arman la ruta igual.
+  - Carpetas viejas `.the-eliminator-*` de alguna falla anterior no pueden confundir al programa: la nueva carpeta de entrega siempre se
+    crea desde cero y las viejas el administrador las rechaza.
+  - El cambio en la guardia solo suma rutas protegidas, nunca habilita nada.
+- **Qué encontró:** nada grave ni importante. Cuatro observaciones menores:
+  - El prefijo es una propiedad calculada (`static var`) y convendría que fuera una constante (`static let`).
+  - La carpeta base `/Users/Shared` está escrita aparte en vez de derivarse del prefijo. Si un día cambiara, la creación falla y no abre nada.
+  - Informativa y anterior a este cambio: el administrador valida el destino por prefijo de texto más dueño y permisos de la carpeta
+    final, no por ser la carpeta exacta de esa ejecución. Es aceptable porque el pedido lo arma la app verificada por su identidad.
+  - Las carpetas `.the-eliminator-*` que hubieran quedado de versiones viejas no se limpian ni se reconocen. En el Mac donde se desarrolló no había ninguna.
+- **Alcance:** esta revisión cubre solo el cambio de nombre. El mecanismo de la carpeta de entrega, de la sección "Después de la
+  revisión", sigue sin haber pasado por una revisión independiente completa.

@@ -1,10 +1,10 @@
-# The Eliminator
+# Scour
 
-Desinstalador para macOS. El nombre es un guiño a "The Terminator".
+Desinstalador para macOS. Antes se llamaba The Eliminator.
 Eliges una app, ves quién la hizo y qué es, ves todo lo que dejó en el Mac y la quitas completa.
 Al terminar hace una segunda búsqueda para confirmar que no quedó nada y guarda un registro de cada acción.
 
-**Página del proyecto:** https://lastrarteroth.github.io/the-eliminator/
+**Página del proyecto:** https://lastrarteroth.github.io/scour/
 
 **Hecho con Claude.** El diseño, el código y las pruebas los hizo Claude (Anthropic) en Claude Code, a partir de pedidos en lenguaje corriente. No es un producto de Anthropic ni cuenta con su respaldo.
 
@@ -12,32 +12,32 @@ Al terminar hace una segunda búsqueda para confirmar que no quedó nada y guard
 
 ## Usarla
 
-1. Abre **The Eliminator** (queda en `/Applications`).
-2. Elige la app en la lista de la izquierda. Si no aparece, usa "Elegir otra app…".
-3. Lee el análisis del objetivo (panel rojo): quién la hizo, de dónde viene, qué es y qué hace en tu Mac.
-4. Revisa lo que encontró. Lo que es de la app sin duda viene marcado; lo dudoso y lo compartido con otras apps del mismo fabricante viene sin marcar.
-5. "Eliminar…" y elige: mover a la Papelera (recuperable) o borrar definitivamente.
-6. Mira el resultado. Si quedó algo, la pantalla dice qué y por qué.
+1. Abre **Scour** (queda en `/Applications`). La pantalla de inicio dice "Elige una app."
+2. Elígela en la lista de la izquierda o arrastra una app a la ventana. Si no aparece, usa "Elegir otra app…".
+3. Mira quién la hizo y qué hace: el análisis muestra el creador, de dónde viene, qué es y qué hace en tu Mac.
+4. Revisa lo que dejó. Lo que es de la app sin duda viene marcado; lo dudoso y lo compartido con otras apps del mismo fabricante viene sin marcar.
+5. "Eliminar…" y elige: "Mover a la Papelera" (recuperable) o "Borrar definitivamente".
+6. Mira el resultado. Si quedó algo, la pantalla dice qué y por qué. Cada eliminación queda en el Historial.
 
 ### Permiso necesario
 
-macOS esconde parte de los datos de otras apps. Para que The Eliminator vea y quite todo:
-**Ajustes del Sistema > Privacidad y seguridad > Acceso total al disco > activar The Eliminator.**
+macOS esconde parte de los datos de otras apps. Para que Scour vea y quite todo:
+**Ajustes del Sistema > Privacidad y seguridad > Acceso total al disco > activar Scour.**
 
 La app está firmada de forma local (ad hoc), así que cada vez que se recompila hay que volver a activar ese permiso.
 
 ### Contraseña de administrador
 
 Lo que vive en zonas del sistema (`/Library/LaunchDaemons`, ayudantes con privilegios, apps instaladas con paquete) necesita contraseña.
-The Eliminator junta todo eso y la pide una sola vez, con el cuadro normal de macOS.
+Scour junta todo eso y la pide una sola vez, con el cuadro normal de macOS.
 
 ## Dónde queda el registro
 
-`~/Library/Application Support/The Eliminator/Registros/`: por cada desinstalación un `.json` (lo lee el Historial de la app) y un `.txt` para leerlo a simple vista.
+`~/Library/Application Support/Scour/Registros/`: por cada desinstalación un `.json` (lo lee el Historial de la app), un `.txt` para leerlo a simple vista y un `.png` con el ícono que tenía la app.
 
 ## El análisis de cada app
 
-Al elegir una app, The Eliminator la analiza sin abrirla y sin modificar nada:
+Al elegir una app, Scour la analiza sin abrirla y sin modificar nada:
 
 - **Quién la hizo:** el nombre legal y el país salen del certificado con que se firmó (Apple comprobó esa identidad). Si la app no tiene firma de un desarrollador, muestra lo que la app declara y avisa que nadie lo comprobó.
 - **Origen y confianza:** Apple, Mac App Store, fuera del App Store con o sin revisión de Apple (notarización), firmada solo en este Mac, o sin firma.
@@ -50,11 +50,9 @@ La frase de resumen y el veredicto quedan guardados en el registro de cada elimi
 
 ## El aspecto
 
-La ventana es siempre oscura: acero, rojo de visor, rótulos en letra de consola, placas con esquinas cortadas,
-una mira que se cierra sobre la app elegida y una retícula en la pantalla de inicio. Todo vive en `Fuentes/Interfaz/Tema.swift`.
-
-Es un homenaje al género, no una copia: no usa el esqueleto ni la cara del personaje, ni el logo o la tipografía
-de la película, ni nombres propios de su universo.
+La ventana es siempre clara: fondo blanco, tinta casi negra, letra del sistema y un solo acento, el rojo, que solo aparece en el botón Eliminar,
+en la × de una acción que falló y en el punto del logotipo. Cada tipo de rastro tiene su propio tono suave.
+Todo vive en `Fuentes/Interfaz/Diseno.swift`. El ícono, "Barrido", son tres pasadas de escoba con un punto rojo por delante.
 
 ## Qué busca
 
@@ -100,30 +98,30 @@ Límites que conviene conocer:
 ### Revisión
 
 Antes de publicarse, otra instancia de Claude revisó el código por su cuenta buscando cómo hacerlo borrar lo que no debe.
-El detalle de lo que encontró y lo que se corrigió está en [REVISION.md](REVISION.md).
+El detalle de lo que encontró y lo que se corrigió está en [REVISION.md](REVISION.md), que incluye la revisión del cambio de nombre interno de las carpetas que usa el paso de administrador.
 
 ## Desde la terminal
 
 ```
-"/Applications/The Eliminator.app/Contents/MacOS/The Eliminator" --listar
-"/Applications/The Eliminator.app/Contents/MacOS/The Eliminator" --analizar Spotify     # quién la hizo y qué es; solo lee
-"/Applications/The Eliminator.app/Contents/MacOS/The Eliminator" --escanear Spotify     # qué dejó; solo lee
-"/Applications/The Eliminator.app/Contents/MacOS/The Eliminator" --registros
+"/Applications/Scour.app/Contents/MacOS/Scour" --listar
+"/Applications/Scour.app/Contents/MacOS/Scour" --analizar Fantasma     # quién la hizo y qué es; solo lee
+"/Applications/Scour.app/Contents/MacOS/Scour" --escanear Fantasma     # qué dejó; solo lee
+"/Applications/Scour.app/Contents/MacOS/Scour" --registros
 ```
 
 ## Desarrollo
 
 ```
-./probar.sh        # 125 pruebas del núcleo (trabajan sobre carpetas falsas, no tocan el Mac)
+./probar.sh        # 138 pruebas del núcleo (trabajan sobre carpetas falsas, no tocan el Mac)
 ./build.sh         # compila e instala en /Applications
 ./build.sh --local # compila en .build/ sin instalar
-./icono.sh         # regenera AppIcon.icns
+./icono.sh         # regenera AppIcon.icns y los PNG de la página
 ```
 
-Para revisar el diseño sin capturar la pantalla: `"…/The Eliminator" --foto carpeta Spotify` dibuja las pantallas como PNG.
+Para revisar el diseño sin capturar la pantalla: `"…/Scour" --foto carpeta Fantasma` dibuja las pantallas como PNG.
 
 - `Fuentes/Nucleo`: lógica sin interfaz (guardia, identidad, análisis, patrones, escáner, motor, bitácora). El nombre de la app vive en `Marca` (`Modelos.swift`).
-- `icono.swift`: dibuja el ícono (el ojo rojo de una máquina en una cuenca de acero).
+- `icono.swift`: dibuja el ícono Barrido.
 - `Fuentes/Interfaz`: ventana en SwiftUI.
 - Swift 6.3 con Command Line Tools, sin Xcode. `build.sh` elige un SDK compatible con el compilador.
 
