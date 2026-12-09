@@ -4,8 +4,12 @@ import Foundation
 struct Bitacora {
     let carpeta: String
 
+    /// Solo para las fotos de diseño: una carpeta temporal en lugar de la bitácora real.
+    static var carpetaDePrueba: String? = nil
+
     static var porDefecto: Bitacora {
-        Bitacora(carpeta: NSHomeDirectory() + "/Library/Application Support/" + Marca.nombre + "/Registros")
+        if let carpeta = carpetaDePrueba { return Bitacora(carpeta: carpeta) }
+        return Bitacora(carpeta: NSHomeDirectory() + "/Library/Application Support/" + Marca.nombre + "/Registros")
     }
 
     private static var codificador: JSONEncoder {

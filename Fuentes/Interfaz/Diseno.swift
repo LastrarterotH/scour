@@ -339,8 +339,9 @@ struct Caja: ViewModifier {
 struct IconoNeutro: View {
     var lado: CGFloat
     var body: some View {
-        RoundedRectangle(cornerRadius: lado * 0.23, style: .continuous)
+        RoundedRectangle(cornerRadius: lado * 0.25, style: .continuous)
             .fill(Diseno.fondoIconoNeutro)
+            .overlay(RoundedRectangle(cornerRadius: lado * 0.25, style: .continuous).strokeBorder(Color.black.opacity(0.12), lineWidth: 0.5))
             .overlay(Icono(glifo: .appNeutra, tamano: lado * 0.5, trazo: 1.4).foregroundStyle(Diseno.gris2))
             .frame(width: lado, height: lado)
             .accessibilityHidden(true)
